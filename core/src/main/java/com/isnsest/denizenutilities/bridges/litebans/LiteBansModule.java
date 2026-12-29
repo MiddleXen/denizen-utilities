@@ -1,8 +1,10 @@
 package com.isnsest.denizenutilities.bridges.litebans;
 
+import com.denizenscript.denizencore.DenizenCore;
 import com.denizenscript.denizencore.events.ScriptEvent;
 import com.denizenscript.denizencore.utilities.debugging.Debug;
 import com.isnsest.denizenutilities.bridges.BridgeModule;
+import com.isnsest.denizenutilities.bridges.litebans.commands.LiteBansCheckCommand;
 import com.isnsest.denizenutilities.bridges.litebans.events.LiteBansBansPlayerScriptEvent;
 import com.isnsest.denizenutilities.bridges.litebans.events.LiteBansKicksPlayerScriptEvent;
 import com.isnsest.denizenutilities.bridges.litebans.events.LiteBansMutesPlayerScriptEvent;
@@ -26,6 +28,8 @@ public class LiteBansModule implements BridgeModule {
         LiteBansListener liteBansListener = new LiteBansListener();
         listener = liteBansListener;
         Events.get().register(liteBansListener);
+
+        DenizenCore.commandRegistry.registerCommand(LiteBansCheckCommand.class);
 
         // Events
         ScriptEvent.registerScriptEvent(LiteBansBansPlayerScriptEvent.class);

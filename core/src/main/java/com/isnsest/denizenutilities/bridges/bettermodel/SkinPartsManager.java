@@ -1,10 +1,15 @@
 package com.isnsest.denizenutilities.bridges.bettermodel;
 
+import com.denizenscript.denizencore.utilities.CoreUtilities;
 import com.isnsest.denizenutilities.DenizenUtilities;
 import kr.toxicity.model.api.BetterModel;
+import kr.toxicity.model.api.armor.ArmorItem;
 import kr.toxicity.model.api.armor.PlayerArmor;
 import kr.toxicity.model.api.bukkit.platform.BukkitAdapter;
 import kr.toxicity.model.api.manager.SkinManager;
+import kr.toxicity.model.api.nms.Profiled;
+import kr.toxicity.model.api.player.PlayerLimb;
+import kr.toxicity.model.api.player.PlayerSkinParts;
 import kr.toxicity.model.api.profile.ModelProfile;
 import kr.toxicity.model.api.skin.SkinData;
 import kr.toxicity.model.api.util.TransformedItemStack;
@@ -17,6 +22,7 @@ import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.Plugin;
 import org.jetbrains.annotations.NotNull;
 
+import java.lang.reflect.Method;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
@@ -30,7 +36,49 @@ public final class SkinPartsManager implements Listener {
     private static final long TTL_MS = 30_000L;
     private static final long CLEANUP_PERIOD_TICKS = 20L * 60 * 5;
 
-    private static final PlayerArmor NO_ARMOR = PlayerArmor.EMPTY;
+    private static final PlayerArmor NO_ARMOR = new PlayerArmor() {
+        @Override
+        public ArmorItem helmet() {
+            return null;
+        }
+
+        @Override
+        public ArmorItem chestplate() {
+            return null;
+        }
+
+        @Override
+        public ArmorItem leggings() {
+            return null;
+        }
+
+        @Override
+        public ArmorItem boots() {
+            return null;
+        }
+    };
+
+    private static final Method LIMB_ITEM;
+
+    static {
+        Method method = null;
+        try {
+            method = SkinData.class.getMethod("item", PlayerLimb.class, Profiled.class);
+        } catch (NoSuchMethodException ignored) {}
+        LIMB_ITEM = method;
+    }
+
+    private record Unarmored(ModelProfile profile) implements Profiled {
+        @Override
+        public @NotNull PlayerArmor armors() {
+            return NO_ARMOR;
+        }
+
+        @Override
+        public @NotNull PlayerSkinParts skinParts() {
+            return PlayerSkinParts.DEFAULT;
+        }
+    }
 
     private static final Executor MAIN = runnable -> {
         if (Bukkit.isPrimaryThread()) {
@@ -116,6 +164,9 @@ public final class SkinPartsManager implements Listener {
     }
 
     private static Map<String, TransformedItemStack> buildParts(@NotNull SkinData skin) {
+        if (LIMB_ITEM != null) {
+            return buildLimbs(skin);
+        }
         Map<String, TransformedItemStack> m = new LinkedHashMap<>();
         m.put("head", skin.head(NO_ARMOR));
         m.put("chest", skin.chest(NO_ARMOR));
@@ -131,6 +182,20 @@ public final class SkinPartsManager implements Listener {
         m.put("right_foreleg", skin.rightForeLeg(NO_ARMOR));
         TransformedItemStack cape = skin.cape(NO_ARMOR);
         if (cape != null) m.put("cape", cape);
+        return Collections.unmodifiableMap(m);
+    }
+
+    private static Map<String, TransformedItemStack> buildLimbs(@NotNull SkinData skin) {
+        Map<String, TransformedItemStack> m = new LinkedHashMap<>();
+        Unarmored player = new Unarmored(skin.profile());
+        try {
+            for (PlayerLimb limb : PlayerLimb.values()) {
+                TransformedItemStack item = (TransformedItemStack) LIMB_ITEM.invoke(skin, limb, player);
+                if (!item.isAir()) m.put(CoreUtilities.toLowerCase(limb.name()), item);
+            }
+        } catch (ReflectiveOperationException e) {
+            throw new IllegalStateException(e);
+        }
         return Collections.unmodifiableMap(m);
     }
 }

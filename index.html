@@ -383,6 +383,7 @@
             </button>
             <div class="sub-folder-content" id="sub-bm-cmd">
                 <a class="nav-item" data-tab="tab-bm-cmd-bmmodel">- bmmodel</a>
+                <a class="nav-item" data-tab="tab-bm-cmd-bmsummon">- bmsummon</a>
                 <a class="nav-item" data-tab="tab-bm-cmd-bmlimb">- bmlimb</a>
                 <a class="nav-item" data-tab="tab-bm-cmd-bmstate">- bmstate</a>
                 <a class="nav-item" data-tab="tab-bm-cmd-bmpart">- bmpart</a>
@@ -397,6 +398,15 @@
                 <a class="nav-item" data-tab="tab-bm-evt-signal">bm animation signal</a>
                 <a class="nav-item" data-tab="tab-bm-evt-player-signal">bm player animation signal</a>
                 <a class="nav-item" data-tab="tab-bm-evt-interact">bm player model interact</a>
+                <a class="nav-item" data-tab="tab-bm-evt-created">bm model created</a>
+                <a class="nav-item" data-tab="tab-bm-evt-removed">bm model removed</a>
+                <a class="nav-item" data-tab="tab-bm-evt-spawns">bm model spawns for player</a>
+                <a class="nav-item" data-tab="tab-bm-evt-despawns">bm model despawns for player</a>
+                <a class="nav-item" data-tab="tab-bm-evt-damaged">bm model damaged</a>
+                <a class="nav-item" data-tab="tab-bm-evt-mounted">bm model mounted</a>
+                <a class="nav-item" data-tab="tab-bm-evt-dismounted">bm model dismounted</a>
+                <a class="nav-item" data-tab="tab-bm-evt-anim-starts">bm animation starts</a>
+                <a class="nav-item" data-tab="tab-bm-evt-anim-ends">bm animation ends</a>
             </div>
 
             <button class="sub-folder-btn" onclick="toggleSubFolder('sub-bm-obj', this)">
@@ -414,6 +424,7 @@
             <div class="sub-folder-content" id="sub-bm-ext">
                 <a class="nav-item" data-tab="tab-bm-ext-player">PlayerTag</a>
                 <a class="nav-item" data-tab="tab-bm-ext-entity">EntityTag</a>
+                <a class="nav-item" data-tab="tab-bm-ext-server">server</a>
             </div>
         </div>
 
@@ -473,6 +484,13 @@
             <i class="fas fa-chevron-right chevron" id="icon-folder-lb"></i>
         </button>
         <div class="folder-content" id="folder-lb">
+            <button class="sub-folder-btn" onclick="toggleSubFolder('sub-lb-cmd', this)">
+                Commands <i class="fas fa-chevron-right chevron" id="icon-sub-lb-cmd"></i>
+            </button>
+            <div class="sub-folder-content" id="sub-lb-cmd">
+                <a class="nav-item" data-tab="tab-lb-cmd-check">- litebanscheck</a>
+            </div>
+
             <button class="sub-folder-btn" onclick="toggleSubFolder('sub-lb-evt', this)">
                 Events <i class="fas fa-chevron-right chevron" id="icon-sub-lb-evt"></i>
             </button>
@@ -601,9 +619,9 @@
             </div>
 
             <h2>Dynamic Generation (Procedural)</h2>
-            <p>You can define a <code>procedural:</code> script section at the root of the container. This executes a Denizen queue in parallel when opening the dialog, allowing you to dynamically construct and determine maps for <code>inputs</code>, <code>bodies</code>, or <code>buttons</code>.</p>
-            <p>Any statically defined elements in the dialog container (such as a static submit button) will be cleanly merged with your procedurally generated maps.</p>
-            <p><em>Note: You can naturally use click-time tags like <code>&lt;context.connection&gt;</code> or <code>&lt;context.button_id&gt;</code> inside your dynamic scripts; they are automatically escaped at load-time to prevent premature execution.</em></p>
+            <p>You can define a <code>procedural:</code> script section at the root of the container. It runs every time the dialog is opened, and determines a map for <code>inputs</code>, <code>bodies</code>, or <code>buttons</code>. The script must not wait. To determine several maps, use <code>determine passively</code>.</p>
+            <p>A determined map replaces the static section with the same name completely. If the dialog also needs a fixed button, such as a submit button, add it to the map.</p>
+            <p><em>Note: Tags inside a <code>script</code> key are not read until the button is clicked, so <code>&lt;context.connection&gt;</code> and <code>&lt;context.button_id&gt;</code> work there. Definitions do not exist anymore at that point.</em></p>
 
             <h2>Universal Base Properties</h2>
             <div class="spec-container">
@@ -617,7 +635,7 @@
                 </div>
                 <div class="spec-row">
                     <div class="spec-key"><span class="name-label">external title</span><span class="badge b-opt">Optional</span></div>
-                    <div class="spec-val">The window title in the client's OS frame.</div>
+                    <div class="spec-val">The name of this dialog on the button that opens it from a <code>list</code> dialog. By default, the title is used.</div>
                 </div>
                 <div class="spec-row">
                     <div class="spec-key"><span class="name-label">can close with escape</span><span class="badge b-opt">Optional</span></div>
@@ -655,7 +673,7 @@
                 </div>
                 <div class="spec-row">
                     <div class="spec-key"><span class="name-label">def</span><span class="badge b-opt">Optional</span></div>
-                    <div class="spec-val">An optional list of values to pass as parameter definitions into the dialog. In the target dialog container, these definitions are assigned to definition names in matching order (e.g. <code>definitions: quest_id|reward</code>).</div>
+                    <div class="spec-val">An optional list of values to pass as parameter definitions into the dialog. In the target dialog container, these definitions are assigned to definition names in matching order (e.g. <code>definitions: quest_id|reward</code>). They work in the tags of the dialog, such as the title or the labels, but not in the scripts of the buttons and not in <code>procedural</code>.</div>
                 </div>
             </div>
 
@@ -779,7 +797,7 @@
             <h3>Text Input (type: text)</h3>
             <div class="spec-container">
                 <div class="spec-row"><div class="spec-key"><span class="name-label">width</span></div><div class="spec-val">Field width.</div></div>
-                <div class="spec-row"><div class="spec-key"><span class="name-label">max length</span></div><div class="spec-val">Limit characters.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">max length</span></div><div class="spec-val">Limit characters. Default: 32. <code>initial</code> must fit into it.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">initial</span></div><div class="spec-val">Default text.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">label visible</span></div><div class="spec-val">Boolean. Show/Hide the label.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">multiline options</span></div><div class="spec-val">Section with <code>max lines</code> and <code>height</code>.</div></div>
@@ -788,7 +806,7 @@
             <h3>Boolean Input (type: boolean)</h3>
             <div class="spec-container">
                 <div class="spec-row"><div class="spec-key"><span class="name-label">initial</span></div><div class="spec-val">Default state (true/false).</div></div>
-                <div class="spec-row"><div class="spec-key"><span class="name-label">on true / on false</span></div><div class="spec-val">Labels for ON/OFF states.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">on true / on false</span></div><div class="spec-val">Values for command templates of the client, which dialog scripts do not use. They change nothing on the screen or in the context.</div></div>
             </div>
 
             <h3>Number Input (type: number)</h3>
@@ -797,7 +815,7 @@
                 <div class="spec-row"><div class="spec-key"><span class="name-label">step</span></div><div class="spec-val">Increment step.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">initial</span></div><div class="spec-val">Starting value.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">width</span></div><div class="spec-val">Slider width.</div></div>
-                <div class="spec-row"><div class="spec-key"><span class="name-label">label format</span></div><div class="spec-val">Format string (e.g. <code>"Val: %s"</code>).</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">label format</span></div><div class="spec-val">How the label and the value are shown, for example <code>"%s: %s"</code>: the first is the label, the second is the value.</div></div>
             </div>
 
             <h3>Single Choice (type: single)</h3>
@@ -930,7 +948,7 @@
             <div class="spec-container">
                 <div class="spec-row">
                     <div class="spec-key"><span class="name-label">WAIT:&lt;DurationTag&gt;</span><span class="badge b-det">Determine</span></div>
-                    <div class="spec-val">Delays the configuration process by the specified duration (e.g. <code>WAIT:1m</code>). During this time, you can show Dialogs or process backend tasks. If no WAIT determination is specified, the configuration process completes immediately.</div>
+                    <div class="spec-val">Delays the configuration process by the specified duration (e.g. <code>WAIT:1m</code>). During this time, you can show Dialogs or process backend tasks. If no WAIT determination is specified, the configuration process completes immediately. If the player is not let in with the <code>connect</code> mechanism in that time, they are disconnected.</div>
                 </div>
             </div>
         </div>
@@ -939,7 +957,7 @@
             <div class="breadcrumb">Events <i class="fas fa-chevron-right"></i> <span>Player Custom Click</span></div>
             <h1>player custom click</h1>
             <div class="signature"><span class="sig-return">on</span> player custom click:</div>
-            <p class="subtitle">Triggers when a player clicks a button in a PaperMC Dialog UI.</p>
+            <p class="subtitle">Triggers when a player clicks a <code>SCRIPT</code> button of a dialog, or a text with a CUSTOM click action. Also works during the connection phase.</p>
 
             <h3>Switches</h3>
             <div class="spec-container">
@@ -951,6 +969,10 @@
                     <div class="spec-key"><span class="name-label">namespace:&lt;name&gt;</span></div>
                     <div class="spec-val">Only process the event if the dialog's namespace matches the given text (e.g. 'denizen').</div>
                 </div>
+                <div class="spec-row">
+                    <div class="spec-key"><span class="name-label">id:&lt;id&gt;</span></div>
+                    <div class="spec-val">DenizenM only, in game only. Only process the event if the click's full id matches the given matcher (e.g. 'shop:buy' or 'shop:*').</div>
+                </div>
             </div>
 
             <h3>Contexts</h3>
@@ -961,6 +983,8 @@
                 <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.inputs&gt;</span><span class="badge b-tag">MapTag</span></div><div class="spec-val">Returns a MapTag of all inputs and their current values.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.[input_key]&gt;</span><span class="badge b-tag">ElementTag</span></div><div class="spec-val">Returns the specific value of a dialog input directly by its key.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.reflect_event&gt;</span><span class="badge b-tag">JavaReflectedObjectTag</span></div><div class="spec-val">Returns the underlying <code>PlayerCustomClickEvent</code>.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.id&gt;</span><span class="badge b-tag">ElementTag</span></div><div class="spec-val">DenizenM only, in game only. Returns the full id of the click (e.g. 'shop:buy').</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.payload&gt;</span><span class="badge b-tag">ElementTag</span></div><div class="spec-val">DenizenM only, in game only. Returns the text payload of the click, if it has one.</div></div>
             </div>
         </div>
 
@@ -975,7 +999,7 @@
                 <div class="spec-row">
                     <div class="spec-key"><span class="name-label">&lt;BiomeTag.attribute[&lt;name&gt;]&gt;</span></div>
                     <div class="spec-val">
-                        Returns the value of the specified environment attribute for this biome.<br>
+                        Returns the value of the specified environment attribute for this biome. Colors are returned as a ColorTag, numbers and booleans as an ElementTag. DenizenM has this tag built in and supports the other attributes too.<br>
                         Valid attribute names correspond to the Minecraft EnvironmentAttributes API.<br>
                         See: <a href="https://minecraft.wiki/w/Environment_attribute" style="color:var(--accent)">Environment_attribute</a>.<br>
                         Example: <code>&lt;player.location.biome.attribute[sky_color]&gt;</code>
@@ -988,7 +1012,7 @@
                 <div class="spec-row">
                     <div class="spec-key"><span class="name-label">attribute</span><span class="badge b-req">Input: MapTag</span></div>
                     <div class="spec-val">
-                        Sets one or more environment attributes for this biome.<br>
+                        Sets one or more environment attributes for this biome. Only colors, numbers and booleans can be set. DenizenM has this mechanism built in and supports the other attributes too.<br>
                         Valid attribute names correspond to the Minecraft EnvironmentAttributes API.<br>
                         See: <a href="https://minecraft.wiki/w/Environment_attribute" style="color:var(--accent)">Environment_attribute</a>.<br>
                         Example: <code>- adjust &lt;biome[plains]&gt; attribute:[sky_color=red;fog_color=&lt;color[green]&gt;]</code>
@@ -1034,7 +1058,7 @@
                 </div>
                 <div class="spec-row">
                     <div class="spec-key"><span class="name-label">reconfigure</span><span class="badge b-opt">Input: None</span></div>
-                    <div class="spec-val">Completes the configuration for this player, causing them to reenter configuration/game phase.</div>
+                    <div class="spec-val">If the player is in game, sends them back to the configuration phase. If they are already there because of this mechanism, completes it and returns them to the game. Paper refuses to do this while any plugin (Denizen included) listens to its legacy <code>PlayerLoginEvent</code>, the mechanism then shows an error with the plugin names.</div>
                 </div>
                 <div class="spec-row">
                     <div class="spec-key"><span class="name-label">transfer</span><span class="badge b-req">Input: ElementTag</span></div>
@@ -1109,10 +1133,57 @@
             </div>
         </div>
 
+        <div id="tab-bm-cmd-bmsummon" class="tab-panel">
+            <div class="breadcrumb">Bridges <i class="fas fa-chevron-right"></i> BetterModel <i class="fas fa-chevron-right"></i> Commands <i class="fas fa-chevron-right"></i> <span>bmsummon</span></div>
+            <h1>bmsummon</h1>
+            <div class="signature">- <span class="sig-cmd">bmsummon</span> <span class="sig-arg">model:&lt;model&gt;</span> <span class="sig-arg">location:&lt;location&gt;</span> <span class="sig-opt">(hitboxes)</span> <span class="sig-opt">(persistent)</span></div>
+            <div class="signature">- <span class="sig-cmd">bmsummon</span> <span class="sig-arg">model:&lt;BMActiveModelTag&gt;</span> <span class="sig-arg">remove</span></div>
+            <p>Shows a model at a location without any entity behind it, for example for props and cutscenes. Players see the model while the chunk it stands in is loaded for them.</p>
+
+            <div class="spec-container">
+                <div class="spec-row"><div class="spec-key"><span class="name-label">model:</span><span class="badge b-req">Required</span></div><div class="spec-val">The model name, or the summoned <code>BMActiveModelTag</code> when used with <code>remove</code>.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">location:</span><span class="badge b-opt">Required*</span></div><div class="spec-val">Where to show the model. Not used with <code>remove</code>.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">remove</span><span class="badge b-opt">Switch</span></div><div class="spec-val">Removes a summoned model.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">hitboxes</span><span class="badge b-opt">Switch</span></div><div class="spec-val">Lets players click, hit and mount the model.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">persistent</span><span class="badge b-opt">Switch</span></div><div class="spec-val">Keeps the model after a server restart.</div></div>
+            </div>
+
+            <h3>Good to know</h3>
+            <p>You can list mechanisms of the model under the command, like with <code>bmmodel</code>. The model stays the same object after <code>bettermodel reload</code>.</p>
+
+            <h3>Hitboxes</h3>
+            <p>With <code>hitboxes</code>, the events are the same as for models on entities: <code>bm player model interact</code>, <code>bm model damaged</code>, <code>bm model mounted</code>. The model needs hitbox or seat bones for that. It has no health, and a rider cannot move it.</p>
+
+            <h3>Persistent models</h3>
+            <p>With <code>persistent</code>, the model, its location and the mechanisms listed under the command are saved to <code>plugins/denizen-utilities/summoned_models.yml</code>. Mechanisms adjusted later are not saved. The model stays the same object after a restart, so flags with it keep working. If the world or the model file is missing, the model comes back together with them. To delete such a model for good, use <code>remove</code>.</p>
+
+            <h3>Tags</h3>
+            <div class="spec-container">
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;entry[saveName].summoned_model&gt;</span><span class="badge b-tag">BMActiveModelTag</span></div><div class="spec-val">The summoned model.</div></div>
+            </div>
+
+            <div class="code-block">
+                <div class="code-header"><span class="code-title">Example</span></div>
+                <pre><span class="s-k">-</span> <span class="s-v">bmsummon</span> <span class="s-s">model:blue_wizard location:&lt;player.location.forward_flat[3]&gt; save:wizard:</span>
+    <span class="s-s">glow: true</span>
+<span class="s-k">-</span> <span class="s-v">define</span> <span class="s-s">wizard &lt;entry[wizard].summoned_model&gt;</span>
+<span class="s-k">-</span> <span class="s-v">bmstate</span> <span class="s-s">model:&lt;[wizard]&gt; state:walk loop:LOOP</span>
+<span class="s-k">-</span> <span class="s-v">wait</span> <span class="s-s">5s</span>
+<span class="s-k">-</span> <span class="s-v">adjust</span> <span class="s-s">&lt;[wizard]&gt; location:&lt;player.location&gt;</span>
+<span class="s-k">-</span> <span class="s-v">bmsummon</span> <span class="s-s">model:&lt;[wizard]&gt; remove</span></pre>
+            </div>
+
+            <div class="code-block">
+                <div class="code-header"><span class="code-title">Example</span></div>
+                <pre><span class="s-k">-</span> <span class="s-v">bmsummon</span> <span class="s-s">model:chest location:&lt;[location]&gt; hitboxes persistent save:chest</span>
+<span class="s-k">-</span> <span class="s-v">flag</span> <span class="s-s">server chest:&lt;entry[chest].summoned_model&gt;</span></pre>
+            </div>
+        </div>
+
         <div id="tab-bm-cmd-bmlimb" class="tab-panel">
             <div class="breadcrumb">Bridges <i class="fas fa-chevron-right"></i> BetterModel <i class="fas fa-chevron-right"></i> Commands <i class="fas fa-chevron-right"></i> <span>bmlimb</span></div>
             <h1>bmlimb</h1>
-            <div class="signature">- <span class="sig-cmd">bmlimb</span> <span class="sig-arg">target:&lt;entity&gt;</span> <span class="sig-arg">model:&lt;model&gt;</span> <span class="sig-arg">animation:&lt;animation&gt;</span> <span class="sig-opt">(loop:&lt;mode&gt;)</span> <span class="sig-opt">(override)</span></div>
+            <div class="signature">- <span class="sig-cmd">bmlimb</span> <span class="sig-arg">target:&lt;entity&gt;</span> <span class="sig-arg">model:&lt;model&gt;</span> <span class="sig-arg">animation:&lt;animation&gt;</span> <span class="sig-opt">(loop:&lt;mode&gt;)</span> <span class="sig-opt">(hide:&lt;player&gt;|...)</span> <span class="sig-opt">(override)</span></div>
             <p>Manages BetterModel limb animations for a player.<br>Plays a specific limb animation for a player or NPC.</p>
 
             <div class="spec-container">
@@ -1120,7 +1191,8 @@
                 <div class="spec-row"><div class="spec-key"><span class="name-label">model:</span><span class="badge b-req">Required</span></div><div class="spec-val">The limb model name.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">animation:</span><span class="badge b-req">Required</span></div><div class="spec-val">The animation name to play.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">loop:</span><span class="badge b-opt">Optional</span></div><div class="spec-val">Available loop modes: <code>PLAY_ONCE</code>, <code>LOOP</code>, <code>HOLD_ON_LAST</code>.</div></div>
-                <div class="spec-row"><div class="spec-key"><span class="name-label">override</span><span class="badge b-opt">Switch</span></div><div class="spec-val">If present, overrides currently playing animations on this limb.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">hide:</span><span class="badge b-opt">Optional</span></div><div class="spec-val">Players that do not see the animation. They keep seeing the target as usual.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">override</span><span class="badge b-opt">Switch</span></div><div class="spec-val">Leaves the bones that this animation does not move to the other animations. Without it, they return to their default pose, unless the override option of the animation is on in Blockbench. Animation signals do not fire for an animation played with it.</div></div>
             </div>
 
             <div class="code-block">
@@ -1132,24 +1204,39 @@
         <div id="tab-bm-cmd-bmstate" class="tab-panel">
             <div class="breadcrumb">Bridges <i class="fas fa-chevron-right"></i> BetterModel <i class="fas fa-chevron-right"></i> Commands <i class="fas fa-chevron-right"></i> <span>bmstate</span></div>
             <h1>bmstate</h1>
-            <div class="signature">- <span class="sig-cmd">bmstate</span> <span class="sig-arg">model:&lt;BMActiveModelTag&gt;</span> <span class="sig-opt">(state:&lt;animation&gt;)</span> <span class="sig-opt">(bones:&lt;list&gt;)</span> <span class="sig-opt">(loop:&lt;mode&gt;)</span> <span class="sig-opt">(speed:&lt;#.#&gt;)</span> <span class="sig-opt">(override)</span> <span class="sig-opt">(remove)</span></div>
+            <div class="signature">- <span class="sig-cmd">bmstate</span> <span class="sig-arg">model:&lt;BMActiveModelTag&gt;</span> <span class="sig-opt">(state:&lt;animation&gt;)</span> <span class="sig-opt">(bones:&lt;list&gt;)</span> <span class="sig-opt">(players:&lt;list&gt;)</span> <span class="sig-opt">(loop:&lt;mode&gt;)</span> <span class="sig-opt">(speed:&lt;#.#&gt;)</span> <span class="sig-opt">(lerp:&lt;duration&gt;)</span> <span class="sig-opt">(priority:&lt;#&gt;)</span> <span class="sig-opt">(replace:&lt;animation&gt;)</span> <span class="sig-opt">(override)</span> <span class="sig-opt">(remove)</span></div>
             <p>Starts, stops, or modifies animations on a model. Optionally targets specific bones.</p>
 
             <div class="spec-container">
                 <div class="spec-row"><div class="spec-key"><span class="name-label">model:</span><span class="badge b-req">Required</span></div><div class="spec-val">The <code>BMActiveModelTag</code> instance to target.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">state:</span><span class="badge b-opt">Optional*</span></div><div class="spec-val">The animation name. Required to start. Optional when stopping all animations via <code>remove</code>.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">bones:</span><span class="badge b-opt">Optional</span></div><div class="spec-val">List of bone names to target. Omit to affect all bones.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">players:</span><span class="badge b-opt">Optional</span></div><div class="spec-val">Play or stop the animation only for these players. Everyone else keeps seeing the model as it was. Animation signals do not fire for such animations. Before BetterModel 3.9.0, such an animation only moves while someone else looks at the model too.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">loop:</span><span class="badge b-opt">Optional</span></div><div class="spec-val">Playback mode: <code>PLAY_ONCE</code> (default), <code>LOOP</code>, or <code>HOLD_ON_LAST</code>.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">speed:</span><span class="badge b-opt">Optional</span></div><div class="spec-val">Playback speed multiplier. Default: <code>1.0</code>.</div></div>
-                <div class="spec-row"><div class="spec-key"><span class="name-label">override</span><span class="badge b-opt">Switch</span></div><div class="spec-val">If present, forces the animation to override any currently running animations on the targeted bones.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">lerp:</span><span class="badge b-opt">Optional</span></div><div class="spec-val">How long to blend into the animation and out of it. Default: one tick.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">priority:</span><span class="badge b-opt">Optional</span></div><div class="spec-val">When several animations play on the same bones, the one with the highest priority is shown. Default: <code>0</code>.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">replace:</span><span class="badge b-opt">Optional</span></div><div class="spec-val">Puts the animation in place of another one, for example of the built-in <code>walk</code> or <code>idle</code>.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">override</span><span class="badge b-opt">Switch</span></div><div class="spec-val">Leaves the bones that this animation does not move to the other animations. Without it, they return to their default pose, unless the override option of the animation is on in Blockbench. Animation signals do not fire for an animation played with it.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">remove</span><span class="badge b-opt">Switch</span></div><div class="spec-val">Stops the animation. No <code>state</code> given stops all animations.</div></div>
             </div>
+
+            <h3>Replacing an animation</h3>
+            <p>The model plays the new animation by itself whenever it would play the old one. It loops unless <code>loop</code> is specified, and keeps the speed of the old animation unless <code>speed</code> is specified. To undo it, replace the animation with itself. The replacement is always for everyone, so <code>players</code> cannot be used with it. <code>&lt;BMActiveModelTag.running_animation&gt;</code> keeps returning the old name, and the animation start and end events do not fire.</p>
 
             <div class="code-block">
                 <div class="code-header"><span class="code-title">Example</span></div>
                 <pre><span class="s-k">-</span> <span class="s-v">bmstate</span> <span class="s-s">model:&lt;[my_model]&gt; state:walk loop:LOOP speed:1.2</span>
 <span class="s-k">-</span> <span class="s-v">bmstate</span> <span class="s-s">model:&lt;[my_model]&gt; state:nod bones:head|waist loop:PLAY_ONCE</span>
-<span class="s-k">-</span> <span class="s-v">bmstate</span> <span class="s-s">model:&lt;[my_model]&gt; state:walk remove</span></pre>
+<span class="s-k">-</span> <span class="s-v">bmstate</span> <span class="s-s">model:&lt;[my_model]&gt; state:walk remove</span>
+<span class="s-k">-</span> <span class="s-v">bmstate</span> <span class="s-s">model:&lt;[my_model]&gt; state:wave players:&lt;player&gt; lerp:5t</span></pre>
+            </div>
+
+            <div class="code-block">
+                <div class="code-header"><span class="code-title">Example</span></div>
+                <pre><span class="s-k">-</span> <span class="s-v">bmstate</span> <span class="s-s">model:&lt;[my_model]&gt; state:battle_walk replace:walk</span>
+<span class="s-k">-</span> <span class="s-v">wait</span> <span class="s-s">10s</span>
+<span class="s-k">-</span> <span class="s-v">bmstate</span> <span class="s-s">model:&lt;[my_model]&gt; state:walk replace:walk</span></pre>
             </div>
         </div>
 
@@ -1165,21 +1252,20 @@
                 </div>
             </div>
 
-            <div class="signature">- <span class="sig-cmd">bmpart</span> <span class="sig-arg">entity:&lt;entity&gt;</span> <span class="sig-arg">model:&lt;model_name&gt;</span> <span class="sig-arg">bone:&lt;bone&gt;</span> <span class="sig-arg">part:&lt;limb_name&gt;</span> <span class="sig-arg">from:&lt;player&gt;</span></div>
+            <div class="signature">- <span class="sig-cmd">bmpart</span> <span class="sig-arg">model:&lt;BMActiveModelTag&gt;</span> <span class="sig-arg">bone:&lt;bone&gt;</span> <span class="sig-arg">part:&lt;limb_name&gt;</span> <span class="sig-arg">from:&lt;player&gt;</span></div>
             <p>Applies a limb texture from an online player's skin to a specific bone. Useful for player-skin-based models.</p>
 
             <div class="spec-container">
-                <div class="spec-row"><div class="spec-key"><span class="name-label">entity:</span><span class="badge b-req">Required</span></div><div class="spec-val">The target entity holding the active model tracker.</div></div>
-                <div class="spec-row"><div class="spec-key"><span class="name-label">model:</span><span class="badge b-req">Required</span></div><div class="spec-val">The active model tracker name operating on the entity.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">model:</span><span class="badge b-req">Required</span></div><div class="spec-val">The <code>BMActiveModelTag</code> to change, such as <code>&lt;[some_npc].model[statue]&gt;</code>.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">bone:</span><span class="badge b-req">Required</span></div><div class="spec-val">The destination bone name in your model.</div></div>
-                <div class="spec-row"><div class="spec-key"><span class="name-label">part:</span><span class="badge b-req">Required</span></div><div class="spec-val">Source limb name from the player skin (e.g. <code>HEAD</code>, <code>TORSO</code>).</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">part:</span><span class="badge b-req">Required</span></div><div class="spec-val">Source limb name from the player skin (e.g. <code>HEAD</code>, <code>CHEST</code>, <code>RIGHT_ARM</code>).</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">from:</span><span class="badge b-req">Required</span></div><div class="spec-val">An online <code>PlayerTag</code> whose skin provides the texture source.</div></div>
             </div>
 
             <div class="code-block">
                 <div class="code-header"><span class="code-title">Example</span></div>
-                <pre><span class="s-k">-</span> <span class="s-v">bmpart</span> <span class="s-s">entity:&lt;[some_npc]&gt; model:statue bone:head part:HEAD from:&lt;player&gt;</span>
-<span class="s-k">-</span> <span class="s-v">bmpart</span> <span class="s-s">entity:&lt;[some_npc]&gt; model:chest_model bone:chest part:TORSO from:&lt;player[PlayerName]&gt;</span></pre>
+                <pre><span class="s-k">-</span> <span class="s-v">bmpart</span> <span class="s-s">model:&lt;[some_npc].model[statue]&gt; bone:head part:HEAD from:&lt;player&gt;</span>
+<span class="s-k">-</span> <span class="s-v">bmpart</span> <span class="s-s">model:&lt;[some_npc].model[chest_model]&gt; bone:chest part:CHEST from:&lt;player[PlayerName]&gt;</span></pre>
             </div>
         </div>
 
@@ -1242,6 +1328,17 @@
   <span class="s-k">-</span> <span class="s-s">narrate "Active model &lt;context.model.name&gt; applied &lt;context.damage&gt; points!"</span></pre>
             </div>
 
+            <h3>Running a Script From an Animation</h3>
+            <p>The signal name <code>run</code> starts a task script by itself, without any world event: <code>denizen:run{script=knight_strike;damage=8}</code>. Every key other than <code>script</code> becomes a definition of the task, and <code>&lt;[model]&gt;</code> is the model that plays the animation. The player or NPC that wears the model is linked to the task.</p>
+
+            <div class="code-block">
+                <div class="code-header"><span class="code-title">Example</span></div>
+                <pre><span class="s-s">knight_strike:</span>
+    <span class="s-s">type: task</span>
+    <span class="s-s">script:</span>
+    <span class="s-k">-</span> <span class="s-v">hurt</span> <span class="s-s">&lt;[damage]&gt; &lt;[model].entity.location.forward[2].find_entities[living].within[2].exclude[&lt;[model].entity&gt;]&gt;</span></pre>
+            </div>
+
             <h3>Instruction Tracking Constraint</h3>
             <p>Currently in BetterModel, multiple script keys using identical prefixes on the Instructions track might fail to trigger sequentially (only the final key registers). To work around this constraint, place your script triggers on the <strong>Particle track</strong> in the "Script" options field, where keyframes execute sequentially without dropping events.</p>
         </div>
@@ -1274,7 +1371,7 @@
             <div class="breadcrumb">Bridges <i class="fas fa-chevron-right"></i> BetterModel <i class="fas fa-chevron-right"></i> Events <i class="fas fa-chevron-right"></i> <span>bm player model interact</span></div>
             <h1>bm player model interact</h1>
             <div class="signature"><span class="sig-return">on</span> bm player model interact:</div>
-            <p class="subtitle">Triggers when a player interacts (left or right clicks) with any hitbox belonging to an active BetterModel model.</p>
+            <p class="subtitle">Triggers when a player right-clicks a hitbox of an active BetterModel model. For hits, see <code>bm model damaged</code>.</p>
 
             <h3>Switches</h3>
             <div class="spec-container">
@@ -1290,11 +1387,16 @@
                     <div class="spec-key"><span class="name-label">&lt;context.model&gt;</span><span class="badge b-tag">BMActiveModelTag</span></div>
                     <div class="spec-val">Returns the active model tracker instance that was interacted with.</div>
                 </div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.bone&gt;</span><span class="badge b-tag">BMBoneTag</span></div><div class="spec-val">The bone that was interacted with.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.entity&gt;</span><span class="badge b-tag">EntityTag</span></div><div class="spec-val">The entity the model is attached to.</div></div>
                 <div class="spec-row">
                     <div class="spec-key"><span class="name-label">&lt;context.hand&gt;</span><span class="badge b-tag">ElementTag</span></div>
                     <div class="spec-val">Returns the hand used to perform the click action (e.g. <code>MAIN_HAND</code> or <code>OFF_HAND</code>).</div>
                 </div>
             </div>
+
+            <h3>Cancelling</h3>
+            <p>Cancel the event so the click does not reach the entity behind the model, for example so that a villager does not open trading. To keep a player off a seat, cancel <code>bm model mounted</code> instead.</p>
 
             <h3>Player Context</h3>
             <p>The standard player context <code>&lt;player&gt;</code> represents the online player who performed the interaction.</p>
@@ -1306,12 +1408,242 @@
             </div>
         </div>
 
+        <div id="tab-bm-evt-created" class="tab-panel">
+            <div class="breadcrumb">Bridges <i class="fas fa-chevron-right"></i> BetterModel <i class="fas fa-chevron-right"></i> Events <i class="fas fa-chevron-right"></i> <span>bm model created</span></div>
+            <h1>bm model created</h1>
+            <div class="signature"><span class="sig-return">on</span> bm model created:</div>
+            <p class="subtitle">Triggers when a model is attached to an entity or summoned at a location. Fires one tick later, when the model is ready to be used.</p>
+
+            <h3>Switches</h3>
+            <div class="spec-container">
+                <div class="spec-row"><div class="spec-key"><span class="name-label">name:&lt;name&gt;</span></div><div class="spec-val">Only run if the model name matches the given matcher.</div></div>
+            </div>
+
+            <h3>Contexts</h3>
+            <div class="spec-container">
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.model&gt;</span><span class="badge b-tag">BMActiveModelTag</span></div><div class="spec-val">The model.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.entity&gt;</span><span class="badge b-tag">EntityTag</span></div><div class="spec-val">The entity the model is attached to. Not available for models summoned with <code>bmsummon</code>.</div></div>
+            </div>
+        </div>
+
+        <div id="tab-bm-evt-removed" class="tab-panel">
+            <div class="breadcrumb">Bridges <i class="fas fa-chevron-right"></i> BetterModel <i class="fas fa-chevron-right"></i> Events <i class="fas fa-chevron-right"></i> <span>bm model removed</span></div>
+            <h1>bm model removed</h1>
+            <div class="signature"><span class="sig-return">on</span> bm model removed:</div>
+            <p class="subtitle">Triggers when a model is removed: by a script, with its entity, or by a BetterModel reload.</p>
+
+            <h3>Switches</h3>
+            <div class="spec-container">
+                <div class="spec-row"><div class="spec-key"><span class="name-label">name:&lt;name&gt;</span></div><div class="spec-val">Only run if the model name matches the given matcher.</div></div>
+            </div>
+
+            <h3>Contexts</h3>
+            <div class="spec-container">
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.model&gt;</span><span class="badge b-tag">BMActiveModelTag</span></div><div class="spec-val">The model.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.entity&gt;</span><span class="badge b-tag">EntityTag</span></div><div class="spec-val">The entity the model is attached to. Not available for models summoned with <code>bmsummon</code>.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.reason&gt;</span><span class="badge b-tag">ElementTag</span></div><div class="spec-val">Why the model was removed: <code>remove</code> (by a script, a plugin or with its entity), <code>despawn</code>, <code>plugin_disable</code>, or <code>reload</code> (BetterModel was reloaded, the model is created again right after).</div></div>
+            </div>
+        </div>
+
+        <div id="tab-bm-evt-spawns" class="tab-panel">
+            <div class="breadcrumb">Bridges <i class="fas fa-chevron-right"></i> BetterModel <i class="fas fa-chevron-right"></i> Events <i class="fas fa-chevron-right"></i> <span>bm model spawns for player</span></div>
+            <h1>bm model spawns for player</h1>
+            <div class="signature"><span class="sig-return">on</span> bm model spawns for player:</div>
+            <p class="subtitle">Triggers when a model starts being shown to a player, for example when they come close enough. Cancel the event to not show the model to that player.</p>
+
+            <h3>Switches</h3>
+            <div class="spec-container">
+                <div class="spec-row"><div class="spec-key"><span class="name-label">name:&lt;name&gt;</span></div><div class="spec-val">Only run if the model name matches the given matcher.</div></div>
+            </div>
+
+            <h3>Contexts</h3>
+            <div class="spec-container">
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.model&gt;</span><span class="badge b-tag">BMActiveModelTag</span></div><div class="spec-val">The model.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.entity&gt;</span><span class="badge b-tag">EntityTag</span></div><div class="spec-val">The entity the model is attached to. Not available for models summoned with <code>bmsummon</code>.</div></div>
+            </div>
+
+            <h3>Player Context</h3>
+            <p><code>&lt;player&gt;</code> is the player the model is shown to.</p>
+
+            <div class="code-block">
+                <div class="code-header"><span class="code-title">Example</span></div>
+                <pre><span class="s-k">on</span> <span class="s-s">bm model spawns for player name:ghost:</span>
+  <span class="s-k">-</span> <span class="s-v">if</span> <span class="s-s">!&lt;player.has_flag[sees_ghosts]&gt;:</span>
+    <span class="s-k">-</span> <span class="s-v">determine</span> <span class="s-s">cancelled</span></pre>
+            </div>
+        </div>
+
+        <div id="tab-bm-evt-despawns" class="tab-panel">
+            <div class="breadcrumb">Bridges <i class="fas fa-chevron-right"></i> BetterModel <i class="fas fa-chevron-right"></i> Events <i class="fas fa-chevron-right"></i> <span>bm model despawns for player</span></div>
+            <h1>bm model despawns for player</h1>
+            <div class="signature"><span class="sig-return">on</span> bm model despawns for player:</div>
+            <p class="subtitle">Triggers when a model stops being shown to a player because they moved away or left. When the model itself is removed, <code>bm model removed</code> fires instead.</p>
+
+            <h3>Switches</h3>
+            <div class="spec-container">
+                <div class="spec-row"><div class="spec-key"><span class="name-label">name:&lt;name&gt;</span></div><div class="spec-val">Only run if the model name matches the given matcher.</div></div>
+            </div>
+
+            <h3>Contexts</h3>
+            <div class="spec-container">
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.model&gt;</span><span class="badge b-tag">BMActiveModelTag</span></div><div class="spec-val">The model.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.entity&gt;</span><span class="badge b-tag">EntityTag</span></div><div class="spec-val">The entity the model is attached to. Not available for models summoned with <code>bmsummon</code>.</div></div>
+            </div>
+
+            <h3>Player Context</h3>
+            <p><code>&lt;player&gt;</code> is the player who no longer sees the model.</p>
+        </div>
+
+        <div id="tab-bm-evt-damaged" class="tab-panel">
+            <div class="breadcrumb">Bridges <i class="fas fa-chevron-right"></i> BetterModel <i class="fas fa-chevron-right"></i> Events <i class="fas fa-chevron-right"></i> <span>bm model damaged</span></div>
+            <h1>bm model damaged</h1>
+            <div class="signature"><span class="sig-return">on</span> bm model damaged:</div>
+            <p class="subtitle">Triggers when a hitbox of a model takes damage. Cancellable.</p>
+
+            <h3>Switches</h3>
+            <div class="spec-container">
+                <div class="spec-row"><div class="spec-key"><span class="name-label">name:&lt;name&gt;</span></div><div class="spec-val">Only run if the model name matches the given matcher.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">bone:&lt;bone&gt;</span></div><div class="spec-val">Only run if the name of the bone that was hit matches the given matcher.</div></div>
+            </div>
+
+            <h3>Contexts</h3>
+            <div class="spec-container">
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.model&gt;</span><span class="badge b-tag">BMActiveModelTag</span></div><div class="spec-val">The model.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.bone&gt;</span><span class="badge b-tag">BMBoneTag</span></div><div class="spec-val">The bone that was hit.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.entity&gt;</span><span class="badge b-tag">EntityTag</span></div><div class="spec-val">The entity the model is attached to. Not available for models summoned with <code>bmsummon</code>.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.damage&gt;</span><span class="badge b-tag">ElementTag(Decimal)</span></div><div class="spec-val">The amount of damage.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.damager&gt;</span><span class="badge b-tag">EntityTag</span></div><div class="spec-val">The entity that caused the damage, if any. For an arrow, this is the shooter.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.projectile&gt;</span><span class="badge b-tag">EntityTag</span></div><div class="spec-val">The projectile that hit the model, if any.</div></div>
+            </div>
+
+            <h3>Determine</h3>
+            <p><code>cancelled</code> to ignore the hit, or a number to change the amount of damage.</p>
+
+            <h3>Player Context</h3>
+            <p><code>&lt;player&gt;</code> is the damager, if it is a player.</p>
+
+            <div class="code-block">
+                <div class="code-header"><span class="code-title">Example</span></div>
+                <pre><span class="s-k">on</span> <span class="s-s">bm model damaged name:knight bone:head:</span>
+  <span class="s-k">-</span> <span class="s-v">determine</span> <span class="s-s">&lt;context.damage.mul[2]&gt;</span></pre>
+            </div>
+        </div>
+
+        <div id="tab-bm-evt-mounted" class="tab-panel">
+            <div class="breadcrumb">Bridges <i class="fas fa-chevron-right"></i> BetterModel <i class="fas fa-chevron-right"></i> Events <i class="fas fa-chevron-right"></i> <span>bm model mounted</span></div>
+            <h1>bm model mounted</h1>
+            <div class="signature"><span class="sig-return">on</span> bm model mounted:</div>
+            <p class="subtitle">Triggers when an entity mounts a seat bone of a model. Cancel the event to put the entity down again right away.</p>
+
+            <h3>Switches</h3>
+            <div class="spec-container">
+                <div class="spec-row"><div class="spec-key"><span class="name-label">name:&lt;name&gt;</span></div><div class="spec-val">Only run if the model name matches the given matcher.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">bone:&lt;bone&gt;</span></div><div class="spec-val">Only run if the name of the seat bone matches the given matcher.</div></div>
+            </div>
+
+            <h3>Contexts</h3>
+            <div class="spec-container">
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.model&gt;</span><span class="badge b-tag">BMActiveModelTag</span></div><div class="spec-val">The model.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.bone&gt;</span><span class="badge b-tag">BMBoneTag</span></div><div class="spec-val">The seat.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.entity&gt;</span><span class="badge b-tag">EntityTag</span></div><div class="spec-val">The entity the model is attached to. Not available for models summoned with <code>bmsummon</code>.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.passenger&gt;</span><span class="badge b-tag">EntityTag</span></div><div class="spec-val">The entity that mounted the seat.</div></div>
+            </div>
+
+            <h3>Player Context</h3>
+            <p><code>&lt;player&gt;</code> is the passenger, if it is a player.</p>
+        </div>
+
+        <div id="tab-bm-evt-dismounted" class="tab-panel">
+            <div class="breadcrumb">Bridges <i class="fas fa-chevron-right"></i> BetterModel <i class="fas fa-chevron-right"></i> Events <i class="fas fa-chevron-right"></i> <span>bm model dismounted</span></div>
+            <h1>bm model dismounted</h1>
+            <div class="signature"><span class="sig-return">on</span> bm model dismounted:</div>
+            <p class="subtitle">Triggers when an entity leaves a seat bone of a model.</p>
+
+            <h3>Switches</h3>
+            <div class="spec-container">
+                <div class="spec-row"><div class="spec-key"><span class="name-label">name:&lt;name&gt;</span></div><div class="spec-val">Only run if the model name matches the given matcher.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">bone:&lt;bone&gt;</span></div><div class="spec-val">Only run if the name of the seat bone matches the given matcher.</div></div>
+            </div>
+
+            <h3>Contexts</h3>
+            <div class="spec-container">
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.model&gt;</span><span class="badge b-tag">BMActiveModelTag</span></div><div class="spec-val">The model.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.bone&gt;</span><span class="badge b-tag">BMBoneTag</span></div><div class="spec-val">The seat.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.entity&gt;</span><span class="badge b-tag">EntityTag</span></div><div class="spec-val">The entity the model is attached to. Not available for models summoned with <code>bmsummon</code>.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.passenger&gt;</span><span class="badge b-tag">EntityTag</span></div><div class="spec-val">The entity that left the seat.</div></div>
+            </div>
+
+            <h3>Player Context</h3>
+            <p><code>&lt;player&gt;</code> is the passenger, if it is a player.</p>
+        </div>
+
+        <div id="tab-bm-evt-anim-starts" class="tab-panel">
+            <div class="breadcrumb">Bridges <i class="fas fa-chevron-right"></i> BetterModel <i class="fas fa-chevron-right"></i> Events <i class="fas fa-chevron-right"></i> <span>bm animation starts</span></div>
+            <h1>bm animation starts</h1>
+            <div class="signature"><span class="sig-return">on</span> bm animation starts:</div>
+            <p class="subtitle">Triggers when an animation played with <code>bmstate</code> or <code>bmlimb</code> starts.</p>
+
+            <h3>Switches</h3>
+            <div class="spec-container">
+                <div class="spec-row"><div class="spec-key"><span class="name-label">name:&lt;name&gt;</span></div><div class="spec-val">Only run if the model name matches the given matcher.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">animation:&lt;animation&gt;</span></div><div class="spec-val">Only run if the animation name matches the given matcher.</div></div>
+            </div>
+
+            <h3>Contexts</h3>
+            <div class="spec-container">
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.model&gt;</span><span class="badge b-tag">BMActiveModelTag</span></div><div class="spec-val">The model.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.entity&gt;</span><span class="badge b-tag">EntityTag</span></div><div class="spec-val">The entity the model is attached to. Not available for models summoned with <code>bmsummon</code>.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.animation&gt;</span><span class="badge b-tag">ElementTag</span></div><div class="spec-val">The name of the animation.</div></div>
+            </div>
+
+            <h3>Which animations</h3>
+            <p>Fires for every animation started with <code>bmstate</code> or <code>bmlimb</code>: on the whole model, on separate bones, and for separate players. Animations that BetterModel plays by itself, such as idle and walk, do not fire this event.</p>
+
+            <h3>Player Context</h3>
+            <p><code>&lt;player&gt;</code> is set if the animation is played for a specific player, or by <code>bmlimb</code>.</p>
+        </div>
+
+        <div id="tab-bm-evt-anim-ends" class="tab-panel">
+            <div class="breadcrumb">Bridges <i class="fas fa-chevron-right"></i> BetterModel <i class="fas fa-chevron-right"></i> Events <i class="fas fa-chevron-right"></i> <span>bm animation ends</span></div>
+            <h1>bm animation ends</h1>
+            <div class="signature"><span class="sig-return">on</span> bm animation ends:</div>
+            <p class="subtitle">Triggers when an animation played with <code>bmstate</code> or <code>bmlimb</code> ends. Fires once per animation.</p>
+
+            <h3>Switches</h3>
+            <div class="spec-container">
+                <div class="spec-row"><div class="spec-key"><span class="name-label">name:&lt;name&gt;</span></div><div class="spec-val">Only run if the model name matches the given matcher.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">animation:&lt;animation&gt;</span></div><div class="spec-val">Only run if the animation name matches the given matcher.</div></div>
+            </div>
+
+            <h3>Contexts</h3>
+            <div class="spec-container">
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.model&gt;</span><span class="badge b-tag">BMActiveModelTag</span></div><div class="spec-val">The model.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.entity&gt;</span><span class="badge b-tag">EntityTag</span></div><div class="spec-val">The entity the model is attached to. Not available for models summoned with <code>bmsummon</code>.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.animation&gt;</span><span class="badge b-tag">ElementTag</span></div><div class="spec-val">The name of the animation.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.reason&gt;</span><span class="badge b-tag">ElementTag</span></div><div class="spec-val">Why the animation ended: <code>finished</code>, <code>stopped</code> (by a script), <code>replaced</code> (the same animation was played again) or <code>removed</code> (its model was removed, or the player it was played for left).</div></div>
+            </div>
+
+            <h3>Which animations</h3>
+            <p>Fires for every animation started with <code>bmstate</code> or <code>bmlimb</code>: on the whole model, on separate bones, and for separate players. Animations that BetterModel plays by itself, such as idle and walk, do not fire this event.</p>
+
+            <h3>Player Context</h3>
+            <p><code>&lt;player&gt;</code> is set if the animation is played for a specific player, or by <code>bmlimb</code>.</p>
+
+            <div class="code-block">
+                <div class="code-header"><span class="code-title">Example</span></div>
+                <pre><span class="s-k">on</span> <span class="s-s">bm animation ends name:knight animation:death:</span>
+  <span class="s-k">-</span> <span class="s-v">if</span> <span class="s-s">&lt;context.reason&gt; == finished:</span>
+    <span class="s-k">-</span> <span class="s-v">remove</span> <span class="s-s">&lt;context.entity&gt;</span></pre>
+            </div>
+        </div>
+
         <!-- ===== BETTERMODEL OBJECTS ===== -->
         <div id="tab-bm-obj-model" class="tab-panel">
             <div class="breadcrumb">Bridges <i class="fas fa-chevron-right"></i> BetterModel <i class="fas fa-chevron-right"></i> Objects <i class="fas fa-chevron-right"></i> <span>BMActiveModelTag</span></div>
             <h1>BMActiveModelTag</h1>
             <p class="subtitle">Prefix: <code>bmactivemodel@</code>. Represents an active tracker instance currently spawned and displaying in the game world.</p>
             <div class="signature">Format: <span class="sig-cmd">bmactivemodel@</span>&lt;entity_uuid&gt;/<span class="sig-return">&lt;model_name&gt;</span></div>
+            <p>For models summoned with <code>bmsummon</code>, a unique ID is used in place of the entity UUID.</p>
 
             <h2>Tags</h2>
             <div class="spec-container">
@@ -1329,7 +1661,7 @@
                 </div>
                 <div class="spec-row">
                     <div class="spec-key"><span class="name-label">&lt;BMActiveModelTag.bone[&lt;name&gt;]&gt;</span><span class="badge b-tag">BMBoneTag</span></div>
-                    <div class="spec-val">Returns the specific bone tag object matching the query name.</div>
+                    <div class="spec-val">Returns the bone with the specified name. The prefixes that give a bone its role, such as <code>p_</code> for seats, are not a part of the name: the bone <code>p_seat</code> is found as <code>seat</code>.</div>
                 </div>
                 <div class="spec-row">
                     <div class="spec-key"><span class="name-label">&lt;BMActiveModelTag.bones&gt;</span><span class="badge b-tag">MapTag</span></div>
@@ -1338,6 +1670,10 @@
                 <div class="spec-row">
                     <div class="spec-key"><span class="name-label">&lt;BMActiveModelTag.running_animation&gt;</span><span class="badge b-tag">ElementTag</span></div>
                     <div class="spec-val">Returns the animation name currently running. Append <code>.type</code> to retrieve the loop playback mode (e.g. <code>play_once</code>, <code>loop</code>, <code>hold_on_last</code>).</div>
+                </div>
+                <div class="spec-row">
+                    <div class="spec-key"><span class="name-label">&lt;BMActiveModelTag.running_animations&gt;</span><span class="badge b-tag">ListTag</span></div>
+                    <div class="spec-val">Returns the names of all animations currently running on the model, for example when different bones play different animations. Animations that BetterModel plays by itself, such as idle and walk, are only listed while at least one bone shows them. Animations played only for specific players are not listed.</div>
                 </div>
                 <div class="spec-row">
                     <div class="spec-key"><span class="name-label">&lt;BMActiveModelTag.animations&gt;</span><span class="badge b-tag">ListTag(ElementTag)</span></div>
@@ -1351,6 +1687,14 @@
                     <div class="spec-key"><span class="name-label">&lt;BMActiveModelTag.viewers&gt;</span><span class="badge b-tag">ListTag(PlayerTag)</span></div>
                     <div class="spec-val">Returns a list of online players who are currently actively rendering/viewing the model tracker.</div>
                 </div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;BMActiveModelTag.location&gt;</span><span class="badge b-tag">LocationTag</span></div><div class="spec-val">Returns the current location of the model.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;BMActiveModelTag.is_summoned&gt;</span><span class="badge b-tag">ElementTag(Boolean)</span></div><div class="spec-val">Returns whether the model was summoned with <code>bmsummon</code> instead of being attached to an entity.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;BMActiveModelTag.is_spawned&gt;</span><span class="badge b-tag">ElementTag(Boolean)</span></div><div class="spec-val">Returns whether the model still exists.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;BMActiveModelTag.height&gt;</span><span class="badge b-tag">ElementTag(Decimal)</span></div><div class="spec-val">Returns the height of the model in blocks.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;BMActiveModelTag.is_paused&gt;</span><span class="badge b-tag">ElementTag(Boolean)</span></div><div class="spec-val">Returns whether the animations of the model are paused.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;BMActiveModelTag.hide_entity&gt;</span><span class="badge b-tag">ListTag</span></div><div class="spec-val">Returns what the model hides from the entity behind it: any of <code>body</code>, <code>equipment</code>, <code>fire</code>, <code>glowing</code>.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;BMActiveModelTag.rotation_locked&gt;</span><span class="badge b-tag">ElementTag(Boolean)</span></div><div class="spec-val">Returns whether the model stopped turning after its entity.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;BMActiveModelTag.rotation_limits&gt;</span><span class="badge b-tag">MapTag</span></div><div class="spec-val">Returns the rotation limits set by the mechanism, if any.</div></div>
             </div>
 
             <h2>Mechanisms</h2>
@@ -1363,16 +1707,27 @@
             <div class="spec-container">
                 <div class="spec-row"><div class="spec-key"><span class="name-label">model_scale</span><span class="badge b-mech">Decimal</span></div><div class="spec-val">Applies a uniform global size multiplier to the entire model proportionally, preserving relative bone geometry and pivot points.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">model_rotation</span><span class="badge b-mech">QuaternionTag</span></div><div class="spec-val">Rotates the entire model as a single object (unlike <code>rotation</code> which turns each bone separately around its own center).</div></div>
-                <div class="spec-row"><div class="spec-key"><span class="name-label">billboard</span><span class="badge b-mech">ElementTag</span></div><div class="spec-val">Globally sets the billboard mode for the model tracker (CENTER, VERTICAL, HORIZONTAL).</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">billboard</span><span class="badge b-mech">ElementTag</span></div><div class="spec-val">Globally sets the billboard mode for the model tracker (FIXED, CENTER, VERTICAL, HORIZONTAL).</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">view_range</span><span class="badge b-mech">Decimal</span></div><div class="spec-val">Globally sets the rendering view range for the model.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">brightness</span><span class="badge b-mech">MapTag</span></div><div class="spec-val">Globally overrides the display entity brightness. Format: MapTag with <code>block</code> and <code>sky</code> keys (0-15).</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">glow</span><span class="badge b-mech">Boolean</span></div><div class="spec-val">Globally toggles glowing effect on the entire model.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">glow_color</span><span class="badge b-mech">ColorTag</span></div><div class="spec-val">Globally sets the glow color for the model.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">tint</span><span class="badge b-mech">ColorTag</span></div><div class="spec-val">Globally sets tint color for all bones in the model.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">visible</span><span class="badge b-mech">Boolean</span></div><div class="spec-val">Globally toggles visibility of the entire model.</div></div>
-                <div class="spec-row"><div class="spec-key"><span class="name-label">skin</span><span class="badge b-mech">ElementTag</span></div><div class="spec-val">Changes the skin of the active model to the player skin associated with the specified UUID or PlayerTag. Preserves bone scale, position, and translation transforms.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">skin</span><span class="badge b-mech">ElementTag</span></div><div class="spec-val">Changes the skin of the active model to the skin given by a <code>PlayerTag</code>, a player UUID, or a skin blob (as returned by <code>&lt;PlayerTag.skin_blob&gt;</code>, <code>texture;signature</code>). Preserves bone scale, position, and translation transforms.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">hide_from</span><span class="badge b-mech">ListTag(PlayerTag)</span></div><div class="spec-val">Hides the entire model from the specified list of players.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">show_to</span><span class="badge b-mech">ListTag(PlayerTag)</span></div><div class="spec-val">Makes the model visible again to the specified list of players.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">location</span><span class="badge b-mech">LocationTag</span></div><div class="spec-val">Moves a model summoned with <code>bmsummon</code> to another location. Models attached to an entity always follow it.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">texture</span><span class="badge b-mech">ElementTag</span></div><div class="spec-val">Switches the model to another texture variation, for example <code>skin:winter</code>. The other texture groups stay as they are. Requires BetterModel 3.9.0 or newer. See <code>&lt;BMModelTag.textures&gt;</code> for the available names.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">shuffle_textures</span><span class="badge b-mech">None</span></div><div class="spec-val">Picks a random texture in every texture group. Requires BetterModel 3.9.0 or newer.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">reset_textures</span><span class="badge b-mech">None</span></div><div class="spec-val">Returns every texture group to its default texture. Requires BetterModel 3.9.0 or newer.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">interpolation_duration</span><span class="badge b-mech">DurationTag</span></div><div class="spec-val">Sets how long the client smooths each movement of the model.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">shadow_radius</span><span class="badge b-mech">Decimal</span></div><div class="spec-val">Sets the radius of the shadow under every bone of the model.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">paused</span><span class="badge b-mech">ElementTag(Boolean)</span></div><div class="spec-val">Freezes the model in its current pose, or lets its animations continue from there. The model still moves and turns together with its entity.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">hide_entity</span><span class="badge b-mech">ListTag</span></div><div class="spec-val">Chooses what the model hides from the entity behind it. <code>true</code> hides everything, which is the default. <code>false</code> keeps the entity fully visible together with the model, for example for wings or a backpack on a player. To hide only some parts, list them: <code>body</code>, <code>equipment</code>, <code>fire</code>, <code>glowing</code>.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">rotation_locked</span><span class="badge b-mech">ElementTag(Boolean)</span></div><div class="spec-val">Stops the body and the head of the model from turning after the entity, or lets them turn again. Works only for models attached to an entity.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">rotation_limits</span><span class="badge b-mech">MapTag</span></div><div class="spec-val">Changes how the head and the body turn after the entity, see below. Give no input to restore the defaults. Works only for models attached to an entity.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">glint</span><span class="badge b-mech">ElementTag(Boolean)</span></div><div class="spec-val">Adds or removes the enchantment glint on all bones of the model.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">force_update</span><span class="badge b-mech">None</span></div><div class="spec-val">Manually forces a full synchronization update (bones, metadata, and hitboxes).</div></div>
             </div>
 
@@ -1386,6 +1741,26 @@
                 <div class="spec-row"><div class="spec-key"><span class="name-label">scale</span><span class="badge b-mech">LocationTag</span></div><div class="spec-val">Applies a flat scale vector (XYZ) override to every individual bone in the model. Note: For proportional model resizing, use <code>model_scale</code> in Block 1 instead.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">translation</span><span class="badge b-mech">LocationTag</span></div><div class="spec-val">Applies a flat translation vector (XYZ) override to every individual bone in the model.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">rotation</span><span class="badge b-mech">QuaternionTag</span></div><div class="spec-val">Applies a local rotation modifier to every individual bone in the model.</div></div>
+            </div>
+
+            <h3>Rotation limits</h3>
+            <p>Specify any of these keys in the <code>rotation_limits</code> map, the others get their default value.</p>
+            <div class="spec-container">
+                <div class="spec-row"><div class="spec-key"><span class="name-label">max_head</span></div><div class="spec-val">How far the head turns from the body, in degrees. Default: <code>75</code>. With <code>0</code> the head stays straight.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">min_head</span></div><div class="spec-val">The limit for the other side, for example <code>-20</code>. By default both sides are equal.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">max_body</span></div><div class="spec-val">How far the body may stay behind the head, in degrees. Default: <code>75</code>.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">min_body</span></div><div class="spec-val">The limit for the other side. By default both sides are equal.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">stable</span></div><div class="spec-val">How far the body may differ from the movement direction while walking, in degrees. Default: <code>15</code>.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">delay</span></div><div class="spec-val">How long the entity must stand still before the body turns after the head. Default: <code>10t</code>.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">duration</span></div><div class="spec-val">How long that turn takes. Default: <code>10t</code>.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">player_mode</span></div><div class="spec-val"><code>true</code> to take the body rotation directly from the entity, like for player models.</div></div>
+            </div>
+
+            <div class="code-block">
+                <div class="code-header"><span class="code-title">Example</span></div>
+                <pre><span class="s-k">-</span> <span class="s-v">bmmodel</span> <span class="s-s">entity:&lt;player&gt; model:wings:</span>
+    <span class="s-s">hide_entity: false</span>
+<span class="s-k">-</span> <span class="s-v">adjust</span> <span class="s-s">&lt;[boss].model&gt; rotation_limits:[max_head=90;delay=1h]</span></pre>
             </div>
         </div>
 
@@ -1414,6 +1789,10 @@
                     <div class="spec-val">Returns the model template type. Possible values: <code>PLAYER</code> (for player limb/skin-based models) or <code>GENERAL</code> (for standard models).</div>
                 </div>
                 <div class="spec-row">
+                    <div class="spec-key"><span class="name-label">&lt;BMModelTag.bones&gt;</span><span class="badge b-tag">ListTag</span></div>
+                    <div class="spec-val">Returns a list of the names of all bones in the model file. Works for player animation models too, for example <code>&lt;model[steve].bones&gt;</code>.</div>
+                </div>
+                <div class="spec-row">
                     <div class="spec-key"><span class="name-label">&lt;BMModelTag.animations&gt;</span><span class="badge b-tag">ListTag(ElementTag)</span></div>
                     <div class="spec-val">Returns a list of all raw animation timeline names loaded for this file template.</div>
                 </div>
@@ -1421,6 +1800,7 @@
                     <div class="spec-key"><span class="name-label">&lt;BMModelTag.animation_duration[&lt;name&gt;]&gt;</span><span class="badge b-tag">DurationTag</span></div>
                     <div class="spec-val">Returns the total duration value of the designated blueprint animation.</div>
                 </div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;BMModelTag.textures&gt;</span><span class="badge b-tag">ListTag</span></div><div class="spec-val">Returns a list of all texture variations of the model. In Blockbench, name the textures <code>group:name</code>, for example <code>skin:summer</code> and <code>skin:winter</code>. Requires BetterModel 3.9.0 or newer.</div></div>
             </div>
         </div>
 
@@ -1437,25 +1817,67 @@
                 <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;BMBoneTag.euler&gt;</span><span class="badge b-tag">LocationTag</span></div><div class="spec-val">Returns the rotation of the bone as Euler angles.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;BMBoneTag.passengers&gt;</span><span class="badge b-tag">ListTag(EntityTag)</span></div><div class="spec-val">List of entities mounted on this bone's seat.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;BMBoneTag.item&gt;</span><span class="badge b-tag">ItemTag</span></div><div class="spec-val">Returns the ItemTag currently displayed on this bone.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;BMBoneTag.model&gt;</span><span class="badge b-tag">BMActiveModelTag</span></div><div class="spec-val">Returns the model this bone belongs to.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;BMBoneTag.parent&gt;</span><span class="badge b-tag">BMBoneTag</span></div><div class="spec-val">Returns the bone this bone is attached to, or null if it is a root bone.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;BMBoneTag.is_visible&gt;</span><span class="badge b-tag">ElementTag(Boolean)</span></div><div class="spec-val">Returns whether the bone is visible. Bones that display nothing are never visible.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;BMBoneTag.scale&gt;</span><span class="badge b-tag">LocationTag</span></div><div class="spec-val">Returns the scale of the bone's item, as a vector.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;BMBoneTag.translation&gt;</span><span class="badge b-tag">LocationTag</span></div><div class="spec-val">Returns the translation of the bone's item, as a vector.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;BMBoneTag.glow&gt;</span><span class="badge b-tag">ElementTag(Boolean)</span></div><div class="spec-val">Returns whether the bone was set to glow, on itself or with the whole model.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;BMBoneTag.glow_color&gt;</span><span class="badge b-tag">ColorTag</span></div><div class="spec-val">Returns the glow color last set on this bone or on the whole model with the mechanism, or null if it was never set.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;BMBoneTag.tint&gt;</span><span class="badge b-tag">ColorTag</span></div><div class="spec-val">Returns the tint color last set on this bone or on the whole model with the mechanism, or null if it was never set.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;BMBoneTag.billboard&gt;</span><span class="badge b-tag">ElementTag</span></div><div class="spec-val">Returns the billboard mode last set on this bone or on the whole model with the mechanism, or null if it was never set.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;BMBoneTag.view_range&gt;</span><span class="badge b-tag">ElementTag(Decimal)</span></div><div class="spec-val">Returns the view range last set on this bone or on the whole model with the mechanism, or null if it was never set.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;BMBoneTag.brightness&gt;</span><span class="badge b-tag">MapTag</span></div><div class="spec-val">Returns the brightness override last set on this bone or on the whole model with the mechanism, or null if it was never set.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;BMBoneTag.shadow_radius&gt;</span><span class="badge b-tag">ElementTag(Decimal)</span></div><div class="spec-val">Returns the shadow radius last set on this bone or on the whole model with the mechanism, or null if it was never set.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;BMBoneTag.glint&gt;</span><span class="badge b-tag">ElementTag(Boolean)</span></div><div class="spec-val">Returns whether the enchantment glint was added to the bone.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;BMBoneTag.relative_location&gt;</span><span class="badge b-tag">LocationTag</span></div><div class="spec-val">Returns the position of the bone relative to the model, without a world. It does not depend on where the model stands and which way it is turned.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;BMBoneTag.mount_control&gt;</span><span class="badge b-tag">MapTag</span></div><div class="spec-val">Returns how a rider controls the mob from this seat. Returns null if the bone has no hitbox.</div></div>
             </div>
 
             <h3>Mechanisms</h3>
             <div class="spec-container">
-                <div class="spec-row"><div class="spec-key"><span class="name-label">billboard</span><span class="badge b-mech">ElementTag</span></div><div class="spec-val">Sets billboard mode for the bone.</div></div>
-                <div class="spec-row"><div class="spec-key"><span class="name-label">view_range</span><span class="badge b-mech">Decimal</span></div><div class="spec-val">Sets the view range for this bone.</div></div>
-                <div class="spec-row"><div class="spec-key"><span class="name-label">brightness</span><span class="badge b-mech">ElementTag</span></div><div class="spec-val">Overrides the brightness for this specific bone. Format: <code>block_light,sky_light</code> (e.g., <code>15,15</code>).</div></div>
-                <div class="spec-row"><div class="spec-key"><span class="name-label">glow</span><span class="badge b-mech">Boolean</span></div><div class="spec-val">Sets whether the bone should glow.</div></div>
-                <div class="spec-row"><div class="spec-key"><span class="name-label">glow_color</span><span class="badge b-mech">ColorTag</span></div><div class="spec-val">Sets the glow color for the bone.</div></div>
-                <div class="spec-row"><div class="spec-key"><span class="name-label">tint</span><span class="badge b-mech">ColorTag</span></div><div class="spec-val">Sets the tint color for the bone.</div></div>
-                <div class="spec-row"><div class="spec-key"><span class="name-label">visible</span><span class="badge b-mech">Boolean</span></div><div class="spec-val">Sets whether the bone is visible.</div></div>
-                <div class="spec-row"><div class="spec-key"><span class="name-label">skin</span><span class="badge b-mech">ElementTag</span></div><div class="spec-val">Changes the skin of the specified bone to the player skin associated with the specified UUID or PlayerTag. This is especially useful when working with limb models.</div></div>
-                <div class="spec-row"><div class="spec-key"><span class="name-label">rotation</span><span class="badge b-mech">QuaternionTag</span></div><div class="spec-val">Sets a custom rotation modifier for the bone.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">billboard</span><span class="badge b-mech">ElementTag</span></div><div class="spec-val">Sets how the bone and its children turn to face the viewer: FIXED (they do not), VERTICAL, HORIZONTAL or CENTER.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">view_range</span><span class="badge b-mech">Decimal</span></div><div class="spec-val">Sets the view range for this bone and its children.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">brightness</span><span class="badge b-mech">MapTag</span></div><div class="spec-val">Sets the brightness of the bone and its children. Format: MapTag with <code>block</code> and <code>sky</code> keys (0-15), both are required.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">glow</span><span class="badge b-mech">Boolean</span></div><div class="spec-val">Sets whether the bone and its children should glow.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">glow_color</span><span class="badge b-mech">ColorTag</span></div><div class="spec-val">Sets the glow color for the bone and its children.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">tint</span><span class="badge b-mech">ColorTag</span></div><div class="spec-val">Sets the tint color for the bone and its children.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">visible</span><span class="badge b-mech">Boolean</span></div><div class="spec-val">Sets whether the bone and its children are visible.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">skin</span><span class="badge b-mech">ElementTag</span></div><div class="spec-val">Changes the skin of the bone and its children to the skin given by a <code>PlayerTag</code>, a player UUID, or a skin blob (as returned by <code>&lt;PlayerTag.skin_blob&gt;</code>, <code>texture;signature</code>). This is especially useful when working with limb models.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">rotation</span><span class="badge b-mech">QuaternionTag</span></div><div class="spec-val">Sets a custom rotation modifier for the bone and its children.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">mount</span><span class="badge b-mech">EntityTag</span></div><div class="spec-val">Mounts an entity onto this bone (must have a seat).</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">dismount</span><span class="badge b-mech">EntityTag</span></div><div class="spec-val">Dismounts a specific entity from this bone.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">dismount_all</span><span class="badge b-mech">None</span></div><div class="spec-val">Dismounts all entities from this bone.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">mount_control</span><span class="badge b-mech">MapTag</span></div><div class="spec-val">Changes how a rider controls the mob from this seat, see below.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">item</span><span class="badge b-mech">ItemTag</span></div><div class="spec-val">Changes the item display of this bone.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">scale</span><span class="badge b-mech">LocationTag</span></div><div class="spec-val">Sets the scale of the bone's item.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">translation</span><span class="badge b-mech">LocationTag</span></div><div class="spec-val">Sets the translation of the bone's item.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">nametag</span><span class="badge b-mech">ElementTag</span></div><div class="spec-val">Shows a text above the bone, like the name above a player. Give no input to clear the text. Everyone who sees the model sees the text, except a player who wears the model themselves.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">texture</span><span class="badge b-mech">ElementTag</span></div><div class="spec-val">Switches the bone and its children to another texture variation, for example <code>eyes:blue</code>. Requires BetterModel 3.9.0 or newer.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">interpolation_duration</span><span class="badge b-mech">DurationTag</span></div><div class="spec-val">Sets how long the client smooths each movement of the bone and its children.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">shadow_radius</span><span class="badge b-mech">Decimal</span></div><div class="spec-val">Sets the radius of the shadow under the bone and its children.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">glint</span><span class="badge b-mech">ElementTag(Boolean)</span></div><div class="spec-val">Adds or removes the enchantment glint on the bone and its children.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">hide_from</span><span class="badge b-mech">ListTag(PlayerTag)</span></div><div class="spec-val">Hides the bone and its children from these players only. The nametag of the bone stays visible.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">show_to</span><span class="badge b-mech">ListTag(PlayerTag)</span></div><div class="spec-val">Shows the bone and its children again to the players it was hidden from.</div></div>
+            </div>
+
+            <h3>Riding a model</h3>
+            <p>The bone needs a hitbox, for example a seat bone (the <code>p_</code> tag). Specify any of these keys in the <code>mount_control</code> map, or give the type alone.</p>
+            <div class="spec-container">
+                <div class="spec-row"><div class="spec-key"><span class="name-label">type</span></div><div class="spec-val"><code>walk</code> (default), <code>fly</code>, <code>none</code> for a passenger without control, or <code>disabled</code> to forbid sitting down.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">speed</span></div><div class="spec-val">Multiplies the speed of the ride. Default: <code>1</code>. The base is the movement speed of the mob.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">can_dismount</span></div><div class="spec-val"><code>false</code> to keep the rider on the seat until the <code>dismount</code> mechanism is used. Default: <code>true</code>.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">can_jump</span></div><div class="spec-val"><code>false</code> to forbid jumping while walking. Default: <code>true</code>.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">can_be_damaged_by_rider</span></div><div class="spec-val"><code>true</code> to let the rider hurt the mob. Default: <code>false</code>.</div></div>
+            </div>
+            <p>The rider takes off with the jump key and goes down with the sneak key. As sneaking is used for that, a rider gets off a flying mob by clicking its model.</p>
+            <p>Settings of bones are lost when the entity changes the world or is unloaded, for example with its chunk. To keep them, set them in the <code>bm model created</code> event.</p>
+
+            <div class="code-block">
+                <div class="code-header"><span class="code-title">Example</span></div>
+                <pre><span class="s-k">-</span> <span class="s-v">define</span> <span class="s-s">seat &lt;[dragon].model.bone[seat]&gt;</span>
+<span class="s-k">-</span> <span class="s-v">adjust</span> <span class="s-s">&lt;[seat]&gt; mount_control:[type=fly;speed=2;can_dismount=false]</span>
+<span class="s-k">-</span> <span class="s-v">adjust</span> <span class="s-s">&lt;[seat]&gt; mount:&lt;player&gt;</span></pre>
             </div>
         </div>
 
@@ -1472,7 +1894,7 @@
                 </div>
                 <div class="spec-row">
                     <div class="spec-key"><span class="name-label">&lt;PlayerTag.bm_part[&lt;part_name&gt;]&gt;</span><span class="badge b-tag">ItemTag</span></div>
-                    <div class="spec-val">Returns the current item used for the specified BetterModel skin part of the player (e.g. <code>HEAD</code>, <code>TORSO</code>). Returns <code>null</code> if the part does not exist or has no active transformed item.</div>
+                    <div class="spec-val">Returns an item that looks like the specified part of the player's skin. The part names must be in lowercase: <code>head</code>, <code>chest</code>, <code>waist</code>, <code>hip</code>, <code>left_arm</code>, <code>left_forearm</code>, <code>right_arm</code>, <code>right_forearm</code>, <code>left_leg</code>, <code>left_foreleg</code>, <code>right_leg</code>, <code>right_foreleg</code>, <code>cape</code>. Returns <code>null</code> if there is no such part, the player has no cape, or the skin is not loaded yet.</div>
                 </div>
             </div>
         </div>
@@ -1491,6 +1913,18 @@
                     <div class="spec-key"><span class="name-label">&lt;EntityTag.models&gt;</span><span class="badge b-tag">ListTag</span></div>
                     <div class="spec-val">Returns a list of all active BetterModel model names currently operating on the entity.</div>
                 </div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;EntityTag.bm_bone&gt;</span><span class="badge b-tag">BMBoneTag</span></div><div class="spec-val">Returns the bone of a model that this hitbox entity belongs to, or null if the entity is not a hitbox. A player that looks at a model looks at one of its invisible hitbox entities, so <code>&lt;player.target.bm_bone&gt;</code> tells which part of the model it is.</div></div>
+            </div>
+        </div>
+
+        <div id="tab-bm-ext-server" class="tab-panel">
+            <div class="breadcrumb">Bridges <i class="fas fa-chevron-right"></i> BetterModel <i class="fas fa-chevron-right"></i> Extensions <i class="fas fa-chevron-right"></i> <span>server</span></div>
+            <h1>server (Extensions)</h1>
+            <p class="subtitle">Tags added to the <code>server</code> base tag by the BetterModel bridge.</p>
+
+            <div class="spec-container">
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;server.bm_models&gt;</span><span class="badge b-tag">ListTag(BMModelTag)</span></div><div class="spec-val">Returns a list of all models loaded by BetterModel.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;server.bm_limbs&gt;</span><span class="badge b-tag">ListTag(BMModelTag)</span></div><div class="spec-val">Returns a list of all player animation models (limbs) loaded by BetterModel.</div></div>
             </div>
         </div>
 
@@ -1502,7 +1936,7 @@
             <h1>skin</h1>
             <p class="subtitle">Changes the skin of the specified player(s).</p>
             <div class="signature">- <span class="sig-cmd">skin</span> <span class="sig-arg">[&lt;name&gt;/&lt;url&gt;/&lt;texture&gt;]</span> <span class="sig-opt">(&lt;player&gt;|...)</span></div>
-            <p>If no targets are specified positionally, the player attached to the script queue will be used.</p>
+            <p>If no targets are specified positionally, the player attached to the script queue will be used. When the skin server answers slowly, the script continues after two seconds, and the skin is applied as soon as it arrives.</p>
 
             <div class="spec-container">
                 <div class="spec-row">
@@ -1527,7 +1961,7 @@
             <div class="breadcrumb">Bridges <i class="fas fa-chevron-right"></i> SkinsRestorer <i class="fas fa-chevron-right"></i> Events <i class="fas fa-chevron-right"></i> <span>player skin apply</span></div>
             <h1>player skin apply</h1>
             <div class="signature"><span class="sig-return">on</span> player skin apply:</div>
-            <p>Triggers when a player's skin is being applied via SkinsRestorer.</p>
+            <p>Triggers when a player's skin is being applied via SkinsRestorer. Cancel the event to not apply the skin.</p>
 
             <h3>Contexts</h3>
             <div class="spec-container">
@@ -1537,6 +1971,7 @@
 
             <h3>Determinations</h3>
             <div class="spec-container">
+                <div class="spec-row"><div class="spec-key"><span class="name-label">cancelled</span><span class="badge b-det">Determine</span></div><div class="spec-val">Do not apply the skin.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">TEXTURE:&lt;val&gt;;&lt;sig&gt;</span><span class="badge b-det">Determine</span></div><div class="spec-val">Override with raw texture data in <code>value;signature</code> format.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">NAME:&lt;name&gt;</span><span class="badge b-det">Determine</span></div><div class="spec-val">Override with a skin fetched by player name.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">URL:&lt;url&gt;</span><span class="badge b-det">Determine</span></div><div class="spec-val">Override with a skin fetched from a URL.</div></div>
@@ -1592,6 +2027,31 @@
 
         <!-- ===== LITEBANS TABS ===== -->
 
+        <div id="tab-lb-cmd-check" class="tab-panel">
+            <div class="breadcrumb">Bridges <i class="fas fa-chevron-right"></i> LiteBans <i class="fas fa-chevron-right"></i> Commands <i class="fas fa-chevron-right"></i> <span>litebanscheck</span></div>
+            <h1>litebanscheck</h1>
+            <div class="signature">- <span class="sig-cmd">litebanscheck</span> <span class="sig-opt">(ip:&lt;address&gt;)</span> <span class="sig-opt">(type:&lt;type&gt;)</span> <span class="sig-opt">(server:&lt;scope&gt;)</span></div>
+            <p>Looks up an active punishment of the linked player in the LiteBans database. The player may be offline. To look up another player, add <code>player:&lt;[target]&gt;</code>, like with any command. The command must be waited for with <code>~</code>.</p>
+
+            <div class="spec-container">
+                <div class="spec-row"><div class="spec-key"><span class="name-label">ip:</span><span class="badge b-opt">Optional</span></div><div class="spec-val">An IP address to look up instead of the player.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">type:</span><span class="badge b-opt">Optional</span></div><div class="spec-val"><code>ban</code> (default), <code>mute</code>, <code>warn</code> or <code>kick</code>.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">server:</span><span class="badge b-opt">Optional</span></div><div class="spec-val">The server scope to check. By default all servers of the network are checked.</div></div>
+            </div>
+
+            <h3>Tags</h3>
+            <div class="spec-container">
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;entry[saveName].punishment&gt;</span><span class="badge b-tag">MapTag</span></div><div class="spec-val">The punishment, or null if there is none. The keys are the same as the contexts of the <code>litebans bans player</code> event, for example <code>reason</code>, <code>executor_name</code>, <code>remaining_duration</code>.</div></div>
+            </div>
+
+            <div class="code-block">
+                <div class="code-header"><span class="code-title">Example</span></div>
+                <pre><span class="s-k">-</span> <span class="s-v">~litebanscheck</span> <span class="s-s">type:mute save:mute</span>
+<span class="s-k">-</span> <span class="s-v">if</span> <span class="s-s">&lt;entry[mute].punishment.exists&gt;:</span>
+    <span class="s-k">-</span> <span class="s-v">narrate</span> <span class="s-s">"You are muted: &lt;entry[mute].punishment.get[reason]&gt;"</span></pre>
+            </div>
+        </div>
+
         <div id="tab-lb-evt-ban" class="tab-panel">
             <div class="breadcrumb">Bridges <i class="fas fa-chevron-right"></i> LiteBans <i class="fas fa-chevron-right"></i> Events <i class="fas fa-chevron-right"></i> <span>bans player</span></div>
             <h1>litebans bans player</h1>
@@ -1605,7 +2065,7 @@
                 <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.reason&gt;</span><span class="badge b-tag">ElementTag</span></div><div class="spec-val">Returns the ban reason.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.uuid&gt;</span><span class="badge b-tag">ElementTag</span></div><div class="spec-val">Returns the UUID of the banned player, if applicable.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.ip&gt;</span><span class="badge b-tag">ElementTag</span></div><div class="spec-val">Returns the IP address affected by the ban, if applicable.</div></div>
-                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.executor&gt;</span><span class="badge b-tag">PlayerTag</span></div><div class="spec-val">Returns the staff PlayerTag who issued the ban, if online.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.executor&gt;</span><span class="badge b-tag">PlayerTag</span></div><div class="spec-val">Returns the PlayerTag of the staff member who issued the ban, if it was a player. They may be offline.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.executor_uuid&gt;</span><span class="badge b-tag">ElementTag</span></div><div class="spec-val">Returns the UUID of the staff member who issued the ban.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.executor_name&gt;</span><span class="badge b-tag">ElementTag</span></div><div class="spec-val">Returns the name of the staff member who issued the ban.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.server_scope&gt;</span><span class="badge b-tag">ElementTag</span></div><div class="spec-val">Returns the server scope of the ban.</div></div>
@@ -1638,10 +2098,10 @@
                 <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.reason&gt;</span><span class="badge b-tag">ElementTag</span></div><div class="spec-val">Returns the original ban reason.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.uuid&gt;</span><span class="badge b-tag">ElementTag</span></div><div class="spec-val">Returns the UUID of the unbanned player, if applicable.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.ip&gt;</span><span class="badge b-tag">ElementTag</span></div><div class="spec-val">Returns the IP address that was affected by the ban, if applicable.</div></div>
-                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.executor&gt;</span><span class="badge b-tag">PlayerTag</span></div><div class="spec-val">Returns the staff PlayerTag who originally issued the ban, if online.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.executor&gt;</span><span class="badge b-tag">PlayerTag</span></div><div class="spec-val">Returns the PlayerTag of the staff member who originally issued the ban, if it was a player. They may be offline.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.executor_uuid&gt;</span><span class="badge b-tag">ElementTag</span></div><div class="spec-val">Returns the UUID of the staff member who originally issued the ban.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.executor_name&gt;</span><span class="badge b-tag">ElementTag</span></div><div class="spec-val">Returns the name of the staff member who originally issued the ban.</div></div>
-                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.removed_by&gt;</span><span class="badge b-tag">PlayerTag</span></div><div class="spec-val">Returns the staff PlayerTag who removed the ban, if online.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.removed_by&gt;</span><span class="badge b-tag">PlayerTag</span></div><div class="spec-val">Returns the PlayerTag of the staff member who removed the ban, if it was a player. They may be offline.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.removed_by_uuid&gt;</span><span class="badge b-tag">ElementTag</span></div><div class="spec-val">Returns the UUID of the staff member who removed the ban.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.removed_by_name&gt;</span><span class="badge b-tag">ElementTag</span></div><div class="spec-val">Returns the name of the staff member who removed the ban.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.removal_reason&gt;</span><span class="badge b-tag">ElementTag</span></div><div class="spec-val">Returns the reason the ban was removed.</div></div>
@@ -1673,7 +2133,7 @@
                 <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.reason&gt;</span><span class="badge b-tag">ElementTag</span></div><div class="spec-val">Returns the mute reason.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.uuid&gt;</span><span class="badge b-tag">ElementTag</span></div><div class="spec-val">Returns the UUID of the muted player, if applicable.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.ip&gt;</span><span class="badge b-tag">ElementTag</span></div><div class="spec-val">Returns the IP address affected by the mute, if applicable.</div></div>
-                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.executor&gt;</span><span class="badge b-tag">PlayerTag</span></div><div class="spec-val">Returns the staff PlayerTag who issued the mute, if online.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.executor&gt;</span><span class="badge b-tag">PlayerTag</span></div><div class="spec-val">Returns the PlayerTag of the staff member who issued the mute, if it was a player. They may be offline.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.executor_uuid&gt;</span><span class="badge b-tag">ElementTag</span></div><div class="spec-val">Returns the UUID of the staff member who issued the mute.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.executor_name&gt;</span><span class="badge b-tag">ElementTag</span></div><div class="spec-val">Returns the name of the staff member who issued the mute.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.server_scope&gt;</span><span class="badge b-tag">ElementTag</span></div><div class="spec-val">Returns the server scope of the mute.</div></div>
@@ -1706,10 +2166,10 @@
                 <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.reason&gt;</span><span class="badge b-tag">ElementTag</span></div><div class="spec-val">Returns the original mute reason.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.uuid&gt;</span><span class="badge b-tag">ElementTag</span></div><div class="spec-val">Returns the UUID of the unmuted player, if applicable.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.ip&gt;</span><span class="badge b-tag">ElementTag</span></div><div class="spec-val">Returns the IP address that was affected by the mute, if applicable.</div></div>
-                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.executor&gt;</span><span class="badge b-tag">PlayerTag</span></div><div class="spec-val">Returns the staff PlayerTag who originally issued the mute, if online.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.executor&gt;</span><span class="badge b-tag">PlayerTag</span></div><div class="spec-val">Returns the PlayerTag of the staff member who originally issued the mute, if it was a player. They may be offline.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.executor_uuid&gt;</span><span class="badge b-tag">ElementTag</span></div><div class="spec-val">Returns the UUID of the staff member who originally issued the mute.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.executor_name&gt;</span><span class="badge b-tag">ElementTag</span></div><div class="spec-val">Returns the name of the staff member who originally issued the mute.</div></div>
-                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.removed_by&gt;</span><span class="badge b-tag">PlayerTag</span></div><div class="spec-val">Returns the staff PlayerTag who removed the mute, if online.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.removed_by&gt;</span><span class="badge b-tag">PlayerTag</span></div><div class="spec-val">Returns the PlayerTag of the staff member who removed the mute, if it was a player. They may be offline.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.removed_by_uuid&gt;</span><span class="badge b-tag">ElementTag</span></div><div class="spec-val">Returns the UUID of the staff member who removed the mute.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.removed_by_name&gt;</span><span class="badge b-tag">ElementTag</span></div><div class="spec-val">Returns the name of the staff member who removed the mute.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.removal_reason&gt;</span><span class="badge b-tag">ElementTag</span></div><div class="spec-val">Returns the reason the mute was removed.</div></div>
@@ -1741,7 +2201,7 @@
                 <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.reason&gt;</span><span class="badge b-tag">ElementTag</span></div><div class="spec-val">Returns the kick reason.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.uuid&gt;</span><span class="badge b-tag">ElementTag</span></div><div class="spec-val">Returns the UUID of the kicked player, if applicable.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.ip&gt;</span><span class="badge b-tag">ElementTag</span></div><div class="spec-val">Returns the IP address of the kicked player, if applicable.</div></div>
-                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.executor&gt;</span><span class="badge b-tag">PlayerTag</span></div><div class="spec-val">Returns the staff PlayerTag who issued the kick, if online.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.executor&gt;</span><span class="badge b-tag">PlayerTag</span></div><div class="spec-val">Returns the PlayerTag of the staff member who issued the kick, if it was a player. They may be offline.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.executor_uuid&gt;</span><span class="badge b-tag">ElementTag</span></div><div class="spec-val">Returns the UUID of the staff member who issued the kick.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.executor_name&gt;</span><span class="badge b-tag">ElementTag</span></div><div class="spec-val">Returns the name of the staff member who issued the kick.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.server_scope&gt;</span><span class="badge b-tag">ElementTag</span></div><div class="spec-val">Returns the server scope of the kick.</div></div>
@@ -1767,7 +2227,7 @@
                 <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.reason&gt;</span><span class="badge b-tag">ElementTag</span></div><div class="spec-val">Returns the warning reason.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.uuid&gt;</span><span class="badge b-tag">ElementTag</span></div><div class="spec-val">Returns the UUID of the warned player, if applicable.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.ip&gt;</span><span class="badge b-tag">ElementTag</span></div><div class="spec-val">Returns the IP address of the warned player, if applicable.</div></div>
-                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.executor&gt;</span><span class="badge b-tag">PlayerTag</span></div><div class="spec-val">Returns the staff PlayerTag who issued the warning, if online.</div></div>
+                <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.executor&gt;</span><span class="badge b-tag">PlayerTag</span></div><div class="spec-val">Returns the PlayerTag of the staff member who issued the warning, if it was a player. They may be offline.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.executor_uuid&gt;</span><span class="badge b-tag">ElementTag</span></div><div class="spec-val">Returns the UUID of the staff member who issued the warning.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.executor_name&gt;</span><span class="badge b-tag">ElementTag</span></div><div class="spec-val">Returns the name of the staff member who issued the warning.</div></div>
                 <div class="spec-row"><div class="spec-key"><span class="name-label">&lt;context.server_scope&gt;</span><span class="badge b-tag">ElementTag</span></div><div class="spec-val">Returns the server scope of the warning.</div></div>

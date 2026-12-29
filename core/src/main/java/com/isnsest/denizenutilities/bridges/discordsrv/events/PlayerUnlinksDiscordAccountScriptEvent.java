@@ -6,6 +6,7 @@ import com.denizenscript.denizencore.events.ScriptEvent;
 import com.denizenscript.denizencore.objects.ObjectTag;
 import com.denizenscript.denizencore.objects.core.ElementTag;
 import com.denizenscript.denizencore.scripts.ScriptEntryData;
+import com.isnsest.denizenutilities.util.MainThread;
 import github.scarsz.discordsrv.api.events.AccountUnlinkedEvent;
 import org.bukkit.event.Listener;
 
@@ -34,7 +35,7 @@ public class PlayerUnlinksDiscordAccountScriptEvent extends ScriptEvent implemen
 
     public PlayerUnlinksDiscordAccountScriptEvent() {
         instance = this;
-        registerCouldMatcher("on player unlinks discord account");
+        registerCouldMatcher("player unlinks discord account");
     }
 
     @Override
@@ -51,7 +52,8 @@ public class PlayerUnlinksDiscordAccountScriptEvent extends ScriptEvent implemen
     }
 
     public void fire(AccountUnlinkedEvent event) {
-        instance.event = event;
-        super.fire();
+        PlayerUnlinksDiscordAccountScriptEvent copy = (PlayerUnlinksDiscordAccountScriptEvent) clone();
+        copy.event = event;
+        MainThread.fire(copy);
     }
 }

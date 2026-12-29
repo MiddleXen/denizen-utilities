@@ -26,11 +26,50 @@ import java.util.List;
 @SuppressWarnings("UnstableApiUsage")
 public class PlayerCustomClickScriptEvent extends ScriptEvent implements Listener {
 
+    // <--[event]
+    // @Events
+    // player custom click
+    //
+    // @Switch button_id:<id> to only run the event if the ID of the clicked button matches the given matcher.
+    // @Switch namespace:<namespace> to only run the event if the namespace of the click matches the given matcher. For buttons of dialog scripts it is 'denizen'.
+    // @Switch id:<id> to only run the event if the full ID of the click matches the given matcher, like 'shop:buy' or 'shop:*'. Only on DenizenM, and only for players in game.
+    //
+    // @Group denizen-utilities
+    //
+    // @Triggers when a player clicks a button of a dialog, or a text with a CUSTOM click action.
+    // For a button of a dialog script, this event runs before the 'script' of the button. See <@link language Dialog Buttons>.
+    // Only buttons of the SCRIPT type fire this event.
+    // Clicks during the connection phase fire it too. There is no linked player then, use <context.connection> instead.
+    //
+    // @Plugin denizen-utilities, Paper
+    //
+    // @Context
+    // <context.connection> returns the ConnectionTag of the player that clicked.
+    // <context.button_id> returns the ID of the clicked button.
+    // <context.namespace> returns the namespace of the click.
+    // <context.inputs> returns a MapTag of the dialog inputs and their values. Only for dialog scripts.
+    // <context.(input_key)> returns the value of the input with that key.
+    // <context.id> returns the full ID of the click, like 'shop:buy'. Only on DenizenM, and only for players in game.
+    // <context.payload> returns the text payload of the click, if it has one. Only on DenizenM, and only for players in game.
+    // <context.reflect_event> returns a JavaReflectedObjectTag of Paper's PlayerCustomClickEvent.
+    //
+    // @Player When the player is in game.
+    //
+    // @Warning A modified client can send any click with any values, so check them before acting on them, the same as you would for a command.
+    //
+    // @Example
+    // # Greet the player with the name they typed into the dialog.
+    // on player custom click button_id:submit:
+    // - narrate "Hello, <context.applicant_name>!"
+    // -->
+
     public static PlayerCustomClickScriptEvent instance;
 
     public PlayerCustomClickEvent event;
     public DialogScriptHelper.DialogData dialogData;
     public String buttonId;
+
+    private ScriptEvent builtIn;
 
     private record ButtonPathInfo(String scriptName, String buttonPath, String buttonId) {}
 
@@ -38,6 +77,10 @@ public class PlayerCustomClickScriptEvent extends ScriptEvent implements Listene
         instance = this;
         registerCouldMatcher("player custom click");
         registerSwitches("button_id", "namespace");
+        BuiltInCustomClick.takeOver();
+        if (BuiltInCustomClick.isTakenOver()) {
+            registerSwitches("id");
+        }
     }
 
     @Override
@@ -46,6 +89,9 @@ public class PlayerCustomClickScriptEvent extends ScriptEvent implements Listene
             return false;
         }
         if (event == null || !runGenericSwitchCheck(path, "namespace", event.getIdentifier().namespace())) {
+            return false;
+        }
+        if (path.switches.containsKey("id") && (builtIn == null || !builtIn.matches(path))) {
             return false;
         }
         return super.matches(path);
@@ -60,14 +106,21 @@ public class PlayerCustomClickScriptEvent extends ScriptEvent implements Listene
             case "namespace" -> new ElementTag(event.getIdentifier().namespace());
             case "button_id" -> new ElementTag(buttonId);
             default -> {
-                ObjectTag value = getResponseValue(dialogData, event.getDialogResponseView(), name);
-                if (value != null) {
-                    yield value;
+                ObjectTag value = isDialogInput(name) ? null : getBuiltInContext(name);
+                if (value == null) {
+                    value = getResponseValue(dialogData, event.getDialogResponseView(), name);
                 }
-
-                yield super.getContext(name);
+                yield value != null ? value : super.getContext(name);
             }
         };
+    }
+
+    private boolean isDialogInput(String name) {
+        return dialogData != null && dialogData.getInputs() != null && dialogData.getInputs().containsKey(name);
+    }
+
+    private ObjectTag getBuiltInContext(String name) {
+        return builtIn != null && (name.equals("id") || name.equals("payload")) ? builtIn.getContext(name) : null;
     }
 
     @Override
@@ -81,14 +134,20 @@ public class PlayerCustomClickScriptEvent extends ScriptEvent implements Listene
     public static class DialogEvents implements Listener {
         @EventHandler
         public void onDialogClick(PlayerCustomClickEvent event) {
+            if (BuiltInCustomClick.isClickable(event.getIdentifier())) {
+                return;
+            }
+
             ButtonPathInfo pathInfo = parseButtonKey(event.getIdentifier());
 
             var dialogData = DialogScriptHelper.get(event.getCommonConnection(), pathInfo.scriptName());
 
-            instance.event = event;
-            instance.dialogData = dialogData;
-            instance.buttonId = pathInfo.buttonId();
-            instance.fire();
+            PlayerCustomClickScriptEvent click = (PlayerCustomClickScriptEvent) instance.clone();
+            click.event = event;
+            click.dialogData = dialogData;
+            click.buttonId = pathInfo.buttonId();
+            click.builtIn = BuiltInCustomClick.of(event);
+            click.fire();
 
             if (pathInfo.scriptName() == null) {
                 return;
@@ -112,21 +171,9 @@ public class PlayerCustomClickScriptEvent extends ScriptEvent implements Listene
 
             List<ScriptEntry> entries = container.getEntries(buttonSection, entryData, "script");
             if (entries != null && !entries.isEmpty()) {
-                InstantQueue queue = new InstantQueue(instance.getName());
+                InstantQueue queue = new InstantQueue(click.getName());
                 queue.addEntries(entries);
-                queue.setContextSource(name -> switch (name) {
-                    case "connection" -> new ConnectionTag(event.getCommonConnection());
-                    case "button_id" -> new ElementTag(pathInfo.buttonId());
-                    case "inputs" -> getInputs(dialogData, event.getDialogResponseView());
-                    case "namespace" -> new ElementTag(event.getIdentifier().namespace());
-                    default -> {
-                        ObjectTag value = getResponseValue(dialogData, event.getDialogResponseView(), name);
-                        if (value != null) {
-                            yield value;
-                        }
-                        yield instance.getContext(name);
-                    }
-                });
+                queue.setContextSource(click);
                 queue.start(true);
             }
         }
@@ -139,7 +186,10 @@ public class PlayerCustomClickScriptEvent extends ScriptEvent implements Listene
             DialogScriptHelper.InputType type = dialogData.getInputs().get(name);
             if (type != null) {
                 return switch (type) {
-                    case TEXT, SINGLE -> new ElementTag(responseView.getText(name));
+                    case TEXT, SINGLE -> {
+                        String text = responseView.getText(name);
+                        yield text != null ? new ElementTag(text) : null;
+                    }
                     case BOOLEAN -> new ElementTag(Boolean.TRUE.equals(responseView.getBoolean(name)));
                     case NUMBER -> {
                         Float v = responseView.getFloat(name);

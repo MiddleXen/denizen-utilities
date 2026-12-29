@@ -22,7 +22,7 @@ public class LiteBansMutesPlayerScriptEvent extends ScriptEvent implements Liste
     // <context.reason> returns the mute reason.
     // <context.uuid> returns the UUID of the muted player, if applicable.
     // <context.ip> returns the IP address affected by the mute, if applicable.
-    // <context.executor> returns the staff PlayerTag who issued the mute, if online.
+    // <context.executor> returns the PlayerTag of the staff member who issued the mute, if it was a player. They may be offline.
     // <context.executor_uuid> returns the UUID of the staff member who issued the mute.
     // <context.executor_name> returns the name of the staff member who issued the mute.
     // <context.server_scope> returns the server scope of the mute.
@@ -40,7 +40,7 @@ public class LiteBansMutesPlayerScriptEvent extends ScriptEvent implements Liste
     // <context.is_ipban> returns whether the mute affects an IP address.
     // <context.is_active> returns whether the mute entry is active.
     //
-    // @Player When the muted player is online.
+    // @Player When the entry has a player UUID. The player may be offline.
     //
     // @Plugin denizen-utilities, LiteBans
     //

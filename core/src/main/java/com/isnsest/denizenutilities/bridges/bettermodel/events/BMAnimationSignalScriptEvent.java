@@ -12,17 +12,23 @@ public class BMAnimationSignalScriptEvent extends BukkitScriptEvent {
     // @Events
     // bm animation signal
     //
-    // @Group BetterModel
+    // @Group denizen-utilities
     //
-    // @Switch name:<name> to only process if the signal name matches.
+    // @Plugin denizen-utilities, BetterModel
     //
-    // @Triggers when a BetterModel animation reaches a script with the 'denizen:' prefix.
+    // @Switch name:<name> to only run the event if the signal name matches the given matcher.
+    //
+    // @Triggers when a BetterModel animation reaches a script with the 'denizen:' prefix. See <@link language BetterModel Animation Scripts>.
     //
     // @Context
     // <context.name> returns the name of the signal (the argument provided after 'denizen:').
     // <context.model> returns the BMActiveModelTag that triggered this signal.
     // <context.(key)> returns the value of any metadata key defined in the Blockbench script braces {}.
     //
+    // @Example
+    // # Hurt everyone near the model when its animation reaches the keyframe 'denizen:strike{damage=5}'.
+    // on bm animation signal name:strike:
+    // - hurt <context.damage> <context.model.entity.location.find_players_within[3]>
     // -->
 
     public static BMAnimationSignalScriptEvent instance;

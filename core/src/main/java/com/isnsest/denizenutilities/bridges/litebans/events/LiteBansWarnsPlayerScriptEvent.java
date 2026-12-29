@@ -22,7 +22,7 @@ public class LiteBansWarnsPlayerScriptEvent extends ScriptEvent implements Liste
     // <context.reason> returns the warning reason.
     // <context.uuid> returns the UUID of the warned player, if applicable.
     // <context.ip> returns the IP address of the warned player, if applicable.
-    // <context.executor> returns the staff PlayerTag who issued the warning, if online.
+    // <context.executor> returns the PlayerTag of the staff member who issued the warning, if it was a player. They may be offline.
     // <context.executor_uuid> returns the UUID of the staff member who issued the warning.
     // <context.executor_name> returns the name of the staff member who issued the warning.
     // <context.server_scope> returns the server scope of the warning.
@@ -39,7 +39,7 @@ public class LiteBansWarnsPlayerScriptEvent extends ScriptEvent implements Liste
     // <context.is_silent> returns whether the warning was issued silently.
     // <context.is_active> returns whether the warning entry is active.
     //
-    // @Player When the warned player is online.
+    // @Player When the entry has a player UUID. The player may be offline.
     //
     // @Plugin denizen-utilities, LiteBans
     //

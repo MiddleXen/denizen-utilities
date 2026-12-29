@@ -6,6 +6,7 @@ import com.denizenscript.denizencore.events.ScriptEvent;
 import com.denizenscript.denizencore.objects.ObjectTag;
 import com.denizenscript.denizencore.objects.core.ElementTag;
 import com.denizenscript.denizencore.scripts.ScriptEntryData;
+import com.isnsest.denizenutilities.util.MainThread;
 import github.scarsz.discordsrv.api.events.AccountLinkedEvent;
 import org.bukkit.event.Listener;
 
@@ -34,7 +35,7 @@ public class PlayerLinksDiscordAccountScriptEvent extends ScriptEvent implements
 
     public PlayerLinksDiscordAccountScriptEvent() {
         instance = this;
-        registerCouldMatcher("on player links discord account");
+        registerCouldMatcher("player links discord account");
     }
 
     @Override
@@ -51,7 +52,8 @@ public class PlayerLinksDiscordAccountScriptEvent extends ScriptEvent implements
     }
 
     public void fire(AccountLinkedEvent event) {
-        instance.event = event;
-        super.fire();
+        PlayerLinksDiscordAccountScriptEvent copy = (PlayerLinksDiscordAccountScriptEvent) clone();
+        copy.event = event;
+        MainThread.fire(copy);
     }
 }

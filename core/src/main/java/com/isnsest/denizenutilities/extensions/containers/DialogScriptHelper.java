@@ -54,7 +54,10 @@ public class DialogScriptHelper implements Listener {
 
     @EventHandler
     public void onConnectionClose(PlayerConnectionCloseEvent event) {
-        dialogDataMap.remove(event.getPlayerUniqueId());
+        dialogDataMap.computeIfPresent(event.getPlayerUniqueId(), (_, byScript) -> {
+            byScript.values().removeIf(data -> !data.connection.isConnected());
+            return byScript.isEmpty() ? null : byScript;
+        });
     }
 
     public DialogScriptHelper() {

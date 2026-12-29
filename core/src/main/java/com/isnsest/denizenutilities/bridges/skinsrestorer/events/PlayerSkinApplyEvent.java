@@ -9,11 +9,14 @@ import com.denizenscript.denizencore.scripts.ScriptEntryData;
 import com.isnsest.denizenutilities.DenizenUtilities;
 import com.isnsest.denizenutilities.bridges.skinsrestorer.SkinsRestorerModule;
 import com.isnsest.denizenutilities.bridges.skinsrestorer.SkinsRestorerUtils;
+import com.isnsest.denizenutilities.util.MainThread;
+import net.skinsrestorer.api.event.SkinApplyEvent;
+import net.skinsrestorer.api.property.InputDataResult;
 import net.skinsrestorer.api.property.SkinProperty;
 import org.bukkit.entity.Player;
 import org.bukkit.event.Listener;
 
-import net.skinsrestorer.api.event.SkinApplyEvent;
+import java.util.function.Supplier;
 
 public class PlayerSkinApplyEvent extends ScriptEvent implements Listener {
 
@@ -23,11 +26,13 @@ public class PlayerSkinApplyEvent extends ScriptEvent implements Listener {
     //
     // @Group denizen-utilities
     //
-    // @Triggers when a player's skin is being applied.
+    // @Triggers when SkinsRestorer is about to apply a skin to a player, for example on join or by <@link command skin>.
     //
     // @Context
     // <context.value> returns the Base64 texture value of the skin.
     // <context.signature> returns the signature of the skin.
+    //
+    // @Cancellable true
     //
     // @Determine
     // "TEXTURE:<value>;<signature>" to set a custom skin by raw data.
@@ -44,29 +49,46 @@ public class PlayerSkinApplyEvent extends ScriptEvent implements Listener {
 
     public SkinApplyEvent event;
 
+    private Supplier<SkinProperty> replacement;
+
     public PlayerSkinApplyEvent() {
         instance = this;
         registerCouldMatcher("player skin apply");
 
         this.<PlayerSkinApplyEvent, ObjectTag>registerDetermination("texture", ObjectTag.class, (evt, context, output) -> {
-            String[] data = output.toString().split(";");
-            SkinProperty property = SkinProperty.of(data[0], data[1]);
-            event.setProperty(property);
+            SkinProperty property = SkinsRestorerUtils.parseTexture(output.toString());
+            if (property != null) {
+                evt.replacement = null;
+                evt.event.setProperty(property);
+            }
         });
         this.<PlayerSkinApplyEvent, ObjectTag>registerDetermination("name", ObjectTag.class, (evt, context, output) -> {
-            SkinProperty property = SkinsRestorerUtils.getSkinByName(output.toString()).getProperty();
-            event.setProperty(property);
+            String name = output.toString();
+            evt.replacement = () -> {
+                InputDataResult result = SkinsRestorerUtils.getSkinByName(name);
+                return result != null ? result.getProperty() : null;
+            };
         });
         this.<PlayerSkinApplyEvent, ObjectTag>registerDetermination("url", ObjectTag.class, (evt, context, output) -> {
-            SkinProperty property = SkinsRestorerUtils.getSkinFromUrl(output.toString());
-            event.setProperty(property);
+            String url = output.toString();
+            evt.replacement = () -> SkinsRestorerUtils.getSkinFromUrl(url);
         });
 
         SkinsRestorerModule.getAPI()
                 .getEventBus()
                 .subscribe(DenizenUtilities.getInstance(), SkinApplyEvent.class, event -> {
-                    instance.event = event;
-                    instance.fire();
+                    PlayerSkinApplyEvent copy = (PlayerSkinApplyEvent) instance.clone();
+                    copy.event = event;
+                    copy.cancelled = event.isCancelled();
+                    PlayerSkinApplyEvent result = (PlayerSkinApplyEvent) MainThread.fireAndWait(copy);
+                    if (result == null) return;
+                    event.setCancelled(result.cancelled);
+                    if (result.cancelled || result.replacement == null) return;
+
+                    SkinProperty property = result.replacement.get();
+                    if (property != null) {
+                        event.setProperty(property);
+                    }
                 });
     }
 

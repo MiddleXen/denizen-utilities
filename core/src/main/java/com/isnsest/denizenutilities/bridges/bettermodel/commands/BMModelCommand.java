@@ -17,6 +17,7 @@ import kr.toxicity.model.api.bukkit.platform.BukkitAdapter;
 import kr.toxicity.model.api.data.renderer.ModelRenderer;
 import kr.toxicity.model.api.tracker.Tracker;
 import kr.toxicity.model.api.tracker.TrackerModifier;
+import org.bukkit.entity.Entity;
 
 import java.util.Map;
 import java.util.Optional;
@@ -42,10 +43,22 @@ public class BMModelCommand extends AbstractCommand {
     // @Description
     // Attaches a specific BetterModel to an entity or removes an existing one.
     // An entity can have multiple models attached at once.
+    // Player animation models can be attached too, see <@link tag server.bm_limbs>.
+    //
+    // You can list mechanisms of the model under the command, see <@link objecttype BMActiveModelTag>.
+    // They are applied while the model is being created, before players see it.
+    // They are not applied if the entity already has this model.
     //
     // @Usage
     // Use to add a 'dragon' model to an entity.
     // - bmmodel entity:<context.entity> model:dragon
+    //
+    // @Usage
+    // Use to add a model that is bigger and glows from the start.
+    // - bmmodel entity:<context.entity> model:dragon:
+    //     model_scale: 1.5
+    //     glow: true
+    //     glow_color: red
     //
     // @Usage
     // Use to remove a model from an entity.
@@ -81,6 +94,12 @@ public class BMModelCommand extends AbstractCommand {
             return;
         }
 
+        Entity bukkitEntity = entity.getBukkitEntity();
+        if (bukkitEntity == null) {
+            Debug.echoError(scriptEntry, "Entity '" + entity + "' is not spawned.");
+            return;
+        }
+
         MapTag preConfigure = new MapTag();
         if (scriptEntry.internal.yamlSubcontent instanceof Map) {
             MapTag map = (MapTag) CoreUtilities.objectToTagForm(scriptEntry.internal.yamlSubcontent, scriptEntry.getContext(), true, true);
@@ -88,7 +107,7 @@ public class BMModelCommand extends AbstractCommand {
         }
 
         modelRenderer.getOrCreate(
-                BukkitAdapter.adapt(entity.getBukkitEntity()),
+                BukkitAdapter.adapt(bukkitEntity),
                 TrackerModifier.DEFAULT,
                 (e) -> {
                     if (preConfigure.isEmpty()) return;

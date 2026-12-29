@@ -22,10 +22,10 @@ public class LiteBansUnmutesPlayerScriptEvent extends ScriptEvent implements Lis
     // <context.reason> returns the original mute reason.
     // <context.uuid> returns the UUID of the unmuted player, if applicable.
     // <context.ip> returns the IP address that was affected by the mute, if applicable.
-    // <context.executor> returns the staff PlayerTag who originally issued the mute, if online.
+    // <context.executor> returns the PlayerTag of the staff member who originally issued the mute, if it was a player. They may be offline.
     // <context.executor_uuid> returns the UUID of the staff member who originally issued the mute.
     // <context.executor_name> returns the name of the staff member who originally issued the mute.
-    // <context.removed_by> returns the staff PlayerTag who removed the mute, if online.
+    // <context.removed_by> returns the PlayerTag of the staff member who removed the mute, if it was a player. They may be offline.
     // <context.removed_by_uuid> returns the UUID of the staff member who removed the mute.
     // <context.removed_by_name> returns the name of the staff member who removed the mute.
     // <context.removal_reason> returns the reason the mute was removed.
@@ -42,7 +42,7 @@ public class LiteBansUnmutesPlayerScriptEvent extends ScriptEvent implements Lis
     // <context.is_ipban> returns whether the mute affected an IP address.
     // <context.is_active> returns whether the mute entry is active.
     //
-    // @Player When the unmuted player is online.
+    // @Player When the entry has a player UUID. The player may be offline.
     //
     // @Plugin denizen-utilities, LiteBans
     //

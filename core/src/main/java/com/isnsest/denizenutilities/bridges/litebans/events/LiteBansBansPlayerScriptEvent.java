@@ -22,7 +22,7 @@ public class LiteBansBansPlayerScriptEvent extends ScriptEvent implements Listen
     // <context.reason> returns the ban reason.
     // <context.uuid> returns the UUID of the banned player, if applicable.
     // <context.ip> returns the IP address affected by the ban, if applicable.
-    // <context.executor> returns the staff PlayerTag who issued the ban, if online.
+    // <context.executor> returns the PlayerTag of the staff member who issued the ban, if it was a player. They may be offline.
     // <context.executor_uuid> returns the UUID of the staff member who issued the ban.
     // <context.executor_name> returns the name of the staff member who issued the ban.
     // <context.server_scope> returns the server scope of the ban.
@@ -40,7 +40,7 @@ public class LiteBansBansPlayerScriptEvent extends ScriptEvent implements Listen
     // <context.is_ipban> returns whether the ban affects an IP address.
     // <context.is_active> returns whether the ban entry is active.
     //
-    // @Player When the banned player is online.
+    // @Player When the entry has a player UUID. The player may be offline.
     //
     // @Plugin denizen-utilities, LiteBans
     //

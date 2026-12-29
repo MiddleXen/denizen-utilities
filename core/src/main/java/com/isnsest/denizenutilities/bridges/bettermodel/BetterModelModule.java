@@ -5,16 +5,17 @@ import com.denizenscript.denizencore.events.ScriptEvent;
 import com.denizenscript.denizencore.objects.ObjectFetcher;
 import com.denizenscript.denizencore.utilities.debugging.Debug;
 import com.isnsest.denizenutilities.DenizenUtilities;
+import com.isnsest.denizenutilities.bridges.BridgeModule;
 import com.isnsest.denizenutilities.bridges.bettermodel.commands.BMLimbCommand;
 import com.isnsest.denizenutilities.bridges.bettermodel.commands.BMModelCommand;
 import com.isnsest.denizenutilities.bridges.bettermodel.commands.BMPartCommand;
 import com.isnsest.denizenutilities.bridges.bettermodel.commands.BMStateCommand;
+import com.isnsest.denizenutilities.bridges.bettermodel.commands.BMSummonCommand;
 import com.isnsest.denizenutilities.bridges.bettermodel.events.*;
-import com.isnsest.denizenutilities.bridges.bettermodel.objects.BMBoneTag;
 import com.isnsest.denizenutilities.bridges.bettermodel.objects.BMActiveModelTag;
+import com.isnsest.denizenutilities.bridges.bettermodel.objects.BMBoneTag;
 import com.isnsest.denizenutilities.bridges.bettermodel.objects.BMModelTag;
 import com.isnsest.denizenutilities.bridges.bettermodel.properties.BetterModelExtensions;
-import com.isnsest.denizenutilities.bridges.BridgeModule;
 import kr.toxicity.model.api.BetterModel;
 import kr.toxicity.model.api.bukkit.platform.BukkitAdapter;
 import kr.toxicity.model.api.profile.ModelProfile;
@@ -39,6 +40,15 @@ public class BetterModelModule implements BridgeModule {
         ScriptEvent.registerScriptEvent(BMAnimationSignalScriptEvent.class);
         ScriptEvent.registerScriptEvent(BMStartReloadScriptEvent.class);
         ScriptEvent.registerScriptEvent(BMEndReloadScriptEvent.class);
+        ScriptEvent.registerScriptEvent(BMModelCreatedScriptEvent.class);
+        ScriptEvent.registerScriptEvent(BMModelRemovedScriptEvent.class);
+        ScriptEvent.registerScriptEvent(BMModelSpawnsScriptEvent.class);
+        ScriptEvent.registerScriptEvent(BMModelDespawnsScriptEvent.class);
+        ScriptEvent.registerScriptEvent(BMModelDamagedScriptEvent.class);
+        ScriptEvent.registerScriptEvent(BMModelMountedScriptEvent.class);
+        ScriptEvent.registerScriptEvent(BMModelDismountedScriptEvent.class);
+        ScriptEvent.registerScriptEvent(BMAnimationStartsScriptEvent.class);
+        ScriptEvent.registerScriptEvent(BMAnimationEndsScriptEvent.class);
         //
 
         // Commands
@@ -46,6 +56,7 @@ public class BetterModelModule implements BridgeModule {
         DenizenCore.commandRegistry.registerCommand(BMLimbCommand.class);
         DenizenCore.commandRegistry.registerCommand(BMStateCommand.class);
         DenizenCore.commandRegistry.registerCommand(BMPartCommand.class);
+        DenizenCore.commandRegistry.registerCommand(BMSummonCommand.class);
         //
 
         // Objects
@@ -57,6 +68,11 @@ public class BetterModelModule implements BridgeModule {
         BMScriptManager.register();
         BetterModelExtensions.register();
         SkinPartsManager.register(DenizenUtilities.getInstance());
+        SummonedModels.register();
+        ModelAnimations.register();
+        HiddenBones.register();
+        HiddenLimbs.register();
+        ModelRiders.register();
 
         if (Bukkit.getPluginManager().isPluginEnabled("SkinsRestorer")) {
             SkinsRestorerHook.init();

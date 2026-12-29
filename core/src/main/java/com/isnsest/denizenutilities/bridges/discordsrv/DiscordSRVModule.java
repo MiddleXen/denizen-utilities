@@ -7,6 +7,7 @@ import com.denizenscript.denizencore.utilities.debugging.Debug;
 import com.isnsest.denizenutilities.bridges.BridgeModule;
 import com.isnsest.denizenutilities.bridges.discordsrv.events.PlayerLinksDiscordAccountScriptEvent;
 import com.isnsest.denizenutilities.bridges.discordsrv.events.PlayerUnlinksDiscordAccountScriptEvent;
+import com.isnsest.denizenutilities.util.DenizenM;
 import github.scarsz.discordsrv.DiscordSRV;
 
 public class DiscordSRVModule implements BridgeModule {
@@ -42,5 +43,6 @@ public class DiscordSRVModule implements BridgeModule {
             String id = DiscordSRV.getPlugin().getAccountLinkManager().getDiscordId(object.getUUID());
             return id == null ? null : new ElementTag(id);
         });
+        DenizenM.markTagsAsyncSafe(PlayerTag.tagProcessor, "player", "discord_id");
     }
 }

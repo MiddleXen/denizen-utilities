@@ -47,249 +47,298 @@ public class DialogScriptContainer extends ScriptContainer {
 
     // <--[language]
     // @name Dialog Script Containers
-    // @group Script Container System
+    // @group denizen-utilities
+    // @plugin denizen-utilities, Paper
     // @description
-    // Dialog script containers define custom UI dialogs using the Paper dialog system.
+    // Dialog script containers define custom dialogs: windows with text, items, input fields and buttons that the client draws itself.
+    // They need Minecraft 1.21.7 or newer.
     //
-    // Each dialog requires a 'base' section that defines general properties and the dialog type.
+    // Open a dialog with <@link command showdialog>, <@link mechanism PlayerTag.show_dialog>,
+    // or <@link mechanism ConnectionTag.show_dialog> while the player is still connecting.
     //
-    // TYPES:
-    // - confirm : Two-button confirmation dialog (yes/no)
-    // - notice  : Simple dialog with a single button
-    // - list    : Shows a list of other dialog scripts
-    // - multi   : Grid layout with multiple action buttons
+    // Each dialog requires a 'base' section with a title and a type. The type decides which buttons the dialog has:
+    // - confirm : two buttons, 'yes' and 'no'. Both are required.
+    // - notice  : a single button, 'button'. Without it, the dialog has the default "OK" button.
+    // - list    : a button for each dialog script listed in 'dialogs'.
+    // - multi   : any number of buttons in a grid, listed in 'buttons'. At least one is required.
     //
-    // DYNAMIC GENERATION (Procedural):
-    // You can define a 'procedural' script section at the root of the container.
-    // This executes a Denizen queue in parallel when opening the dialog, allowing you
-    // to dynamically construct and determine maps for 'inputs', 'bodies', or 'buttons'.
-    // Any statically defined elements in the dialog container will be cleanly merged
-    // with your procedurally generated maps.
-    // Note: You can naturally use click-time tags like '<context.connection>' or '<context.button_id>'
-    // inside your dynamic scripts; they are automatically escaped at load-time to prevent premature execution.
+    // The contents are described in <@link language Dialog Bodies>, <@link language Dialog Inputs> and <@link language Dialog Buttons>.
     //
     // <code>
     // Dialog_Script_Name:
     //     type: dialog
     //
-    //     base:
-    //         title: <yellow>Main Menu
-    //         type: multi
+    //     # Names for the values given with 'showdialog <dialog> def:<value>|...'.
+    //     # They can be used in the tags of the dialog, such as the title or the labels,
+    //     # but not in the 'script' of a button and not in 'procedural'.
+    //     # | Some dialog scripts can have this key!
+    //     definitions: quest_id|reward
     //
-    //         # Optional window settings
-    //         external title: App Title
+    //     # | All dialog scripts MUST have this key!
+    //     base:
+    //         type: multi
+    //         title: <yellow>Quest <[quest_id]>
+    //
+    //         # The name of this dialog on the button that opens it from a 'list' dialog. By default, the title is used.
+    //         external title: Quest
+    //
+    //         # Whether the player can close the dialog with the escape key. The default is true.
     //         can close with escape: true
     //
-    //         # Layout columns (list or multi)
+    //         # What the client does after a click on a button:
+    //         # 'CLOSE' closes the dialog and is the default, 'NONE' keeps it open,
+    //         # and 'WAIT_FOR_RESPONSE' shows a waiting screen until the server opens or closes a dialog.
+    //         after action: CLOSE
+    //
+    //         # The number of columns the buttons are placed in. The default is 2.
+    //         # | Only for 'multi' and 'list'.
     //         columns: 3
     //
-    //         # Button layout option (only for 'list')
+    //         # The width of the buttons. The default is 150.
+    //         # | Only for 'list'. Other buttons have their own 'width'.
     //         button width: 100
     //
-    //         # Exit button (list or multi)
+    //         # An additional button below the others.
+    //         # | Only for 'multi' and 'list'.
     //         exit button:
     //             label: Exit
     //
-    //     # Procedural queue to generate elements dynamically
-    //     procedural:
-    //     - repeat 15 as:x:
-    //         - definemap button:
-    //             label: <[x]>
-    //             width: 15
-    //             script:
-    //             - announce "Clicked button <context.button_id>"
-    //             - adjust <context.connection> connect
-    //         - define buttons.<[x]>:<[button]>
-    //     - determine buttons:<[buttons]>
-    //
-    //     # only for 'list'
+    //     # The dialog scripts to show buttons for.
+    //     # | Only for 'list'.
     //     dialogs:
     //     - other_dialog_script
     //
-    //     # Static content displayed in the dialog
+    //     # The text and the items at the top of the dialog.
     //     bodies:
     //         my_text:
     //             type: message
-    //             message: Hello!
+    //             message: The reward is <[reward]> coins.
     //
-    //     # Input fields
+    //     # The input fields.
     //     inputs:
-    //         1:
+    //         nickname:
     //             type: text
-    //             key: custom_context_name
-    //             label: Name
-    //         my_input:
-    //             type: text
-    //             label: Name2
+    //             label: Your nickname
     //
-    //     # Interaction buttons
-    //     # 'multi' uses 'buttons:'
-    //     # 'confirm' uses 'yes:' and 'no:'
-    //     # 'notice' uses 'button:'
+    //     # The buttons. 'multi' uses 'buttons', 'confirm' uses 'yes' and 'no', 'notice' uses 'button'.
     //     buttons:
     //         submit:
     //             label: Submit
     //             script:
-    //             - narrate "Context is <context.custom_context_name>, <context.my_input>"
+    //             - narrate "Your nickname is <context.nickname>."
+    // </code>
+    //
+    // CONDITIONS:
+    // Any body, input and button can have a 'condition' key with a tag. It is shown only when the tag returns true.
+    // For example: 'condition: <player.has_flag[vip]>'.
+    //
+    // GENERATED CONTENTS:
+    // A 'procedural' section is a script that runs every time the dialog is opened, and determines a map for 'buttons', 'inputs' or 'bodies'.
+    // The map has the same format as the section with that name, and replaces this section completely.
+    // The script must not wait. To determine several maps, use 'determine passively'.
+    // Tags inside a 'script' key are not read until the button is clicked. The definitions do not exist anymore then,
+    // so use <context.button_id> to find out which button it was.
+    //
+    // <code>
+    // Dialog_With_Generated_Buttons:
+    //     type: dialog
+    //     base:
+    //         type: multi
+    //         title: Pick a number
+    //         columns: 5
+    //     procedural:
+    //     - repeat 15 as:x:
+    //         - definemap button:
+    //             label: <[x]>
+    //             width: 40
+    //             script:
+    //             - narrate "You picked <context.button_id>."
+    //         - define buttons.<[x]>:<[button]>
+    //     - determine buttons:<[buttons]>
     // </code>
     // -->
 
     // <--[language]
     // @name Dialog Inputs
-    // @group Script Container System
+    // @group denizen-utilities
+    // @plugin denizen-utilities, Paper
     // @description
-    // Dialog inputs collect player data that becomes available in the script context.
+    // Inputs are the fields a player can fill in. They are listed in the 'inputs' key of <@link language Dialog Script Containers>.
     //
-    // Input values can be accessed directly using:
-    // <context.[key]> (e.g., <context.applicant_name>)
-    // Or as a full map using:
-    // <context.inputs>
+    // The values are available in the 'script' of the button that was clicked, and in <@link event player custom click>:
+    // <context.[key]> returns the value of one input, for example <context.applicant_name>.
+    // <context.inputs> returns a MapTag of all of them.
     //
-    // TYPES:
+    // Keys for all types:
+    // - type: text, boolean, number or single (Required)
+    // - label: <text> (Required)
+    // - key: the name of the value in the context, made of letters, digits and '_'. By default, it is the name of the input in the script.
+    // - condition: <tag>, to show the input only when the tag returns true.
     //
     // TEXT
-    // A text input field.
+    // A field to type text in.
     //
-    // - type: text
-    // - label: <text> (Required)
-    // - key: <context_key>
-    // - initial: <text>
-    // - width: <number>
-    // - max length: <number>
-    // - label visible: true/false
-    //
-    // Multiline options:
-    // - multiline options:
+    // - initial: the text that is already in the field. It must not be longer than 'max length'.
+    // - max length: <number>, the default is 32.
+    // - width: <number>, the default is 200.
+    // - label visible: true/false, the default is true.
+    // - multiline options: makes a field with several lines.
     //     max lines: <number>
     //     height: <number>
     //
-    //
     // BOOLEAN
-    // A toggle switch input.
+    // A checkbox. The value is true or false.
     //
-    // - type: boolean
-    // - label: <text> (Required)
-    // - key: <context_key>
-    // - initial: true/false
-    // - on true: <label>
-    // - on false: <label>
-    //
+    // - initial: true/false, the default is false.
+    // - on true: <text>
+    // - on false: <text>
+    // The last two only matter for command templates of the client, which dialog scripts do not use. They change nothing on the screen or in the context.
     //
     // NUMBER
-    // A numeric range slider.
+    // A slider.
     //
-    // - type: number
-    // - label: <text> (Required)
-    // - key: <context_key>
-    // - start: <float> (Required)
-    // - end: <float> (Required)
-    // - initial: <float>
-    // - step: <float>
-    // - width: <number>
-    // - label format: <text>
-    //   Example: "Value: %s"
-    //
+    // - start: <decimal> (Required)
+    // - end: <decimal> (Required)
+    // - initial: <decimal>, the default is the middle of the slider.
+    // - step: <decimal>, the distance between two values. Without it, any value can be chosen.
+    // - width: <number>, the default is 200.
+    // - label format: how the label and the value are shown, for example "%s: %s", where the first is the label and the second is the value.
     //
     // SINGLE
-    // A single-choice selection list.
+    // A button that switches between several options. The value is the ID of the chosen option.
     //
-    // - type: single
-    // - label: <text> (Required)
-    // - key: <context_key>
-    // - label visible: true/false
-    // - width: <number>
-    //
-    // Options:
-    //   options:
+    // - label visible: true/false, the default is true.
+    // - width: <number>, the default is 200.
+    // - options: (Required)
     //     option_name:
-    //         id: unique_id
-    //         display: <text>
-    //         initial: true/false
+    //         id: the value of the option. By default, it is the name of the option in the script.
+    //         display: <text>, the default is the ID.
+    //         initial: true/false, whether this option is chosen from the start. Only one option can have it.
+    //
+    // <code>
+    // inputs:
+    //     applicant_name:
+    //         type: text
+    //         label: Your name
+    //         max length: 20
+    //     age:
+    //         type: number
+    //         label: Your age
+    //         start: 10
+    //         end: 99
+    //         step: 1
+    //     color:
+    //         type: single
+    //         label: Team
+    //         options:
+    //             red:
+    //                 display: <red>Red
+    //             blue:
+    //                 display: <blue>Blue
+    // </code>
     // -->
 
     // <--[language]
     // @name Dialog Buttons
-    // @group Script Container System
+    // @group denizen-utilities
+    // @plugin denizen-utilities, Paper
     // @description
-    // Buttons define interactive actions within dialogs.
+    // Where the buttons of a dialog are listed depends on its type, see <@link language Dialog Script Containers>.
     //
-    // Button sections depend on dialog type:
-    //
-    // confirm dialog:
-    // - yes:
-    // - no:
-    //
-    // notice dialog:
-    // - button:
-    //
-    // multi dialog:
-    // - buttons:
-    //
-    // Button fields:
-    //
+    // Keys for all buttons:
     // - label: <text> (Required)
-    // - tooltip: <text>
-    // - width: <number>
-    // - type: SCRIPT, RUN_COMMAND, OPEN_URL, COPY_TO_CLIPBOARD
+    // - tooltip: <text>, shown when the player points at the button.
+    // - width: <number>, the default is 150.
+    // - condition: <tag>, to show the button only when the tag returns true.
+    // - type: SCRIPT (the default), RUN_COMMAND, OPEN_URL or COPY_TO_CLIPBOARD
     //
-    // ACTION TYPES:
+    // SCRIPT
+    // Runs the commands in the 'script' key. A button without this key only closes the dialog.
     //
-    // SCRIPT (default)
-    // Runs a script block.
-    //
-    // Example:
-    // script:
-    // - narrate "Hello"
-    //
-    // Available context values:
     // <context.connection> returns the ConnectionTag of the player.
-    // <context.button_id> returns the ID of the button clicked.
-    // <context.namespace> returns the namespace of the dialog (e.g., 'denizen').
-    // <context.inputs> returns a MapTag of all active input fields (only for Denizen dialogs).
-    // <context.[input_id]> returns the typed value of the specific input field directly.
+    // <context.button_id> returns the ID of the button: its name in lowercase, with '_' in place of spaces and other special characters.
+    // For the exit button, the ID is 'exit_button'.
+    // <context.inputs> returns a MapTag of all inputs and their values.
+    // <context.[key]> returns the value of one input, see <@link language Dialog Inputs>.
+    // <context.namespace> returns 'denizen'.
+    //
+    // The player is linked to the script, except during the connection phase, where only <context.connection> is available.
+    // Every such click also fires <@link event player custom click>.
     //
     // RUN_COMMAND
-    // Runs a command when clicked.
-    // command: spawn
+    // Makes the player run the command in the 'command' key.
     //
     // OPEN_URL
-    // Opens a web URL.
-    // url: https://example.com
+    // Asks the player to open the address in the 'url' key.
     //
     // COPY_TO_CLIPBOARD
-    // Copies text to the player's clipboard.
+    // Copies the text in the 'text' key.
     //
-    // text: Hello world
+    // <code>
+    // buttons:
+    //     hello:
+    //         label: <green>Say hello
+    //         tooltip: Click me
+    //         script:
+    //         - narrate "Hello, <player.name>!"
+    //     spawn:
+    //         label: Go to spawn
+    //         type: RUN_COMMAND
+    //         command: /spawn
+    //     site:
+    //         label: Our site
+    //         type: OPEN_URL
+    //         url: https://example.com
+    //     ip:
+    //         label: Copy the address
+    //         type: COPY_TO_CLIPBOARD
+    //         text: play.example.com
+    // </code>
     // -->
 
     // <--[language]
     // @name Dialog Bodies
-    // @group Script Container System
+    // @group denizen-utilities
+    // @plugin denizen-utilities, Paper
     // @description
-    // Bodies define static content displayed inside the dialog.
+    // Bodies are the text and the items at the top of a dialog. They are listed in the 'bodies' key of <@link language Dialog Script Containers>,
+    // and shown in the same order.
+    //
+    // Keys for all types:
+    // - type: message or item (Required)
+    // - condition: <tag>, to show the body only when the tag returns true.
     //
     // MESSAGE
-    // Displays formatted text.
+    // Shows text.
     //
-    // - type: message
-    // - message: <text> (Required)
-    // - width: <number>
-    //
+    // - message: <text> (Required). Can be a list, then each entry is a separate line.
+    // - width: <number>, the default is 200.
     //
     // ITEM
-    // Displays an item preview.
+    // Shows an item.
     //
-    // - type: item
     // - item: <ItemTag> (Required)
-    // - width: <number>
-    // - height: <number>
-    // - show tooltip: true/false
-    // - show decorations: true/false
-    //
-    // Optional description:
-    // - description:
-    //     type: message
+    // - width: <number>, the default is 16.
+    // - height: <number>, the default is 16.
+    // - show tooltip: true/false, whether the item has a tooltip. The default is true.
+    // - show decorations: true/false, whether the amount and the durability are shown. The default is true.
+    // - description: the text next to the item.
     //     message: <text>
+    //     width: <number>
+    //
+    // <code>
+    // bodies:
+    //     rules:
+    //         type: message
+    //         message:
+    //         - <gold>1. <gray>No griefing.
+    //         - <gold>2. <gray>Be kind in chat.
+    //     reward:
+    //         type: item
+    //         item: diamond[quantity=3]
+    //         description:
+    //             message: Your reward
+    // </code>
     // -->
 
     private static final Pattern INVALID_KEY_CHARS = Pattern.compile("[^a-z0-9_./-]");
@@ -793,12 +842,11 @@ public class DialogScriptContainer extends ScriptContainer {
     }
 
     private DialogInput createSingleOptionInput(String key, Component label, YamlConfiguration config, TagContext context) {
-        if (!config.contains("options")) {
+        YamlConfiguration optionsSection = config.getConfigurationSection("options");
+        if (optionsSection == null) {
             Debug.echoError("Dialog script '" + getName() + "' input '" + key + "' is missing required 'options' list.");
             return null;
         }
-
-        YamlConfiguration optionsSection = config.getConfigurationSection("options");
 
         Set<StringHolder> objectKeys = optionsSection.getKeys(false);
         List<SingleOptionDialogInput.OptionEntry> entries = new ArrayList<>(objectKeys.size());

@@ -7,6 +7,7 @@ import com.github.retrooper.packetevents.manager.protocol.ProtocolManager;
 import com.github.retrooper.packetevents.protocol.player.ClientVersion;
 import com.github.retrooper.packetevents.protocol.player.User;
 
+import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.SocketAddress;
 import java.util.Map;
@@ -15,32 +16,51 @@ import java.util.concurrent.ConcurrentHashMap;
 
 public class PacketVersionHelper {
 
-    private static final Map<String, ClientVersion> addressCache = new ConcurrentHashMap<>();
+    private record CachedVersion(String connection, InetAddress address, ClientVersion version) {}
+
+    private static final Map<String, CachedVersion> addressCache = new ConcurrentHashMap<>();
 
     public static void cacheAddress(SocketAddress address, ClientVersion version) {
         if (address == null || version == null) return;
 
-        addressCache.put(cleanAddress(address.toString()), version);
+        String connection = cleanAddress(address.toString());
+        CachedVersion cached = new CachedVersion(connection, address instanceof InetSocketAddress inet ? inet.getAddress() : null, version);
+        addressCache.put(connection, cached);
 
         if (address instanceof InetSocketAddress inet) {
             if (inet.getAddress() != null) {
-                addressCache.put(inet.getAddress().getHostAddress(), version);
+                addressCache.put(inet.getAddress().getHostAddress(), cached);
             }
-            addressCache.put(inet.getHostString(), version);
+            addressCache.put(inet.getHostString(), cached);
         }
     }
 
     public static void uncacheAddress(SocketAddress address) {
         if (address == null) return;
 
-        addressCache.remove(cleanAddress(address.toString()));
+        String connection = cleanAddress(address.toString());
+        addressCache.remove(connection);
 
         if (address instanceof InetSocketAddress inet) {
             if (inet.getAddress() != null) {
-                addressCache.remove(inet.getAddress().getHostAddress());
+                releaseHost(inet.getAddress().getHostAddress(), connection);
             }
-            addressCache.remove(inet.getHostString());
+            releaseHost(inet.getHostString(), connection);
         }
+    }
+
+    private static void releaseHost(String host, String connection) {
+        CachedVersion current = addressCache.get(host);
+        if (current == null || !current.connection().equals(connection)) return;
+
+        for (Map.Entry<String, CachedVersion> entry : addressCache.entrySet()) {
+            CachedVersion other = entry.getValue();
+            if (entry.getKey().equals(other.connection()) && current.address() != null && current.address().equals(other.address())) {
+                addressCache.replace(host, current, other);
+                return;
+            }
+        }
+        addressCache.remove(host, current);
     }
 
     public static ClientVersion getByAddress(String rawInput) {
@@ -48,15 +68,13 @@ public class PacketVersionHelper {
 
         String clean = cleanAddress(rawInput);
 
-        ClientVersion version = addressCache.get(clean);
-        if (version != null) return version;
-
+        CachedVersion cached = addressCache.get(clean);
         int colon = clean.lastIndexOf(':');
-        if (colon > 0) {
-            return addressCache.get(clean.substring(0, colon));
+        if (cached == null && colon > 0) {
+            cached = addressCache.get(clean.substring(0, colon));
         }
 
-        return null;
+        return cached != null ? cached.version() : null;
     }
 
     public static ClientVersion getByUUID(UUID uuid) {

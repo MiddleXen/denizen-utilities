@@ -9,6 +9,7 @@ import com.denizenscript.denizencore.tags.Attribute;
 import com.denizenscript.denizencore.tags.ObjectTagProcessor;
 import com.denizenscript.denizencore.tags.TagContext;
 import com.denizenscript.denizencore.utilities.CoreUtilities;
+import com.isnsest.denizenutilities.bridges.bettermodel.BetterModelUtils;
 import kr.toxicity.model.api.BetterModel;
 import kr.toxicity.model.api.data.renderer.ModelRenderer;
 
@@ -16,7 +17,9 @@ import kr.toxicity.model.api.data.renderer.ModelRenderer;
 // @name BMModelTag
 // @prefix bmmodel
 // @base ElementTag
-// @format The identity format for BMModelTag is the name of the model.
+// @ExampleTagBase model[dragon]
+// @format
+// The identity format for BMModelTag is the name of the model.
 // For example: 'bmmodel@demon_knight'.
 //
 // @plugin denizen-utilities, BetterModel
@@ -93,8 +96,18 @@ public class BMModelTag implements ObjectTag {
     public static void register() {
 
         // <--[tag]
+        // @attribute <model[<name>]>
+        // @returns BMModelTag
+        // @plugin denizen-utilities, BetterModel
+        // @description
+        // Returns the BetterModel model with the specified name. Player animation models work too.
+        // Refer to <@link objecttype BMModelTag>.
+        // -->
+
+        // <--[tag]
         // @attribute <BMModelTag.name>
         // @returns ElementTag
+        // @plugin denizen-utilities, BetterModel
         // @description
         // Returns the name of the model.
         // -->
@@ -103,6 +116,7 @@ public class BMModelTag implements ObjectTag {
         // <--[tag]
         // @attribute <BMModelTag.type>
         // @returns ElementTag
+        // @plugin denizen-utilities, BetterModel
         // @description
         // Returns the template type of the model.
         // Possible values: PLAYER or GENERAL.
@@ -110,8 +124,23 @@ public class BMModelTag implements ObjectTag {
         tagProcessor.registerTag(ElementTag.class, "type", (_, object) -> new ElementTag(object.model.type().name()));
 
         // <--[tag]
+        // @attribute <BMModelTag.bones>
+        // @returns ListTag
+        // @plugin denizen-utilities, BetterModel
+        // @description
+        // Returns a list of the names of all bones in the model file. Works for player animation models too.
+        // @example
+        // # Use to list the bones of the 'steve' player model.
+        // - narrate <model[steve].bones.formatted>
+        // -->
+        tagProcessor.registerTag(ListTag.class, "bones", (_, object) -> {
+            return new ListTag(object.model.flatten().map(group -> group.name().name()).toList());
+        });
+
+        // <--[tag]
         // @attribute <BMModelTag.animations>
-        // @returns ListTag<ElementTag>
+        // @returns ListTag
+        // @plugin denizen-utilities, BetterModel
         // @description
         // Returns a list of all animation names available for this model.
         // -->
@@ -122,6 +151,7 @@ public class BMModelTag implements ObjectTag {
         // <--[tag]
         // @attribute <BMModelTag.animation_duration[<name>]>
         // @returns DurationTag
+        // @plugin denizen-utilities, BetterModel
         // @description
         // Returns the duration of a specific animation for this model.
         // -->
@@ -130,6 +160,16 @@ public class BMModelTag implements ObjectTag {
                     .map(anim -> new DurationTag(anim.length()))
                     .orElse(null);
         });
+
+        // <--[tag]
+        // @attribute <BMModelTag.textures>
+        // @returns ListTag
+        // @plugin denizen-utilities, BetterModel
+        // @description
+        // Returns a list of all texture variations of the model, for use with <@link mechanism BMActiveModelTag.texture>.
+        // The list is empty if the model has none, or if BetterModel is older than 3.9.0.
+        // -->
+        tagProcessor.registerTag(ListTag.class, "textures", (_, object) -> new ListTag(BetterModelUtils.textures(object.model)));
     }
 
     @Override

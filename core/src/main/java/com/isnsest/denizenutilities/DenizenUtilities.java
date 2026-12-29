@@ -48,6 +48,7 @@ public class DenizenUtilities extends JavaPlugin {
 
         Bukkit.getPluginManager().registerEvents(new PlayerCustomClickScriptEvent.DialogEvents(), this);
         Bukkit.getPluginManager().registerEvents(new DialogScriptHelper(), this);
+        Bukkit.getPluginManager().registerEvents(new ConnectionTag.ConnectionEvents(), this);
     }
 
     private void registerMetrics() {

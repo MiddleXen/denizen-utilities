@@ -1,6 +1,7 @@
 package com.isnsest.denizenutilities.bridges.bettermodel.events;
 
 import com.denizenscript.denizencore.events.ScriptEvent;
+import com.isnsest.denizenutilities.util.MainThread;
 import kr.toxicity.model.api.BetterModel;
 import kr.toxicity.model.api.bukkit.BetterModelBukkit;
 import kr.toxicity.model.api.event.ModelEventListener;
@@ -31,7 +32,7 @@ public class BMStartReloadScriptEvent extends ScriptEvent implements Listener {
     public void init() {
         if (subscription == null) {
             subscription = BetterModel.eventBus().subscribe(BetterModelBukkit.platform(), PluginStartReloadEvent.class, _ -> {
-                fire();
+                MainThread.fire(this);
             });
         }
     }

@@ -27,10 +27,14 @@ public class BiomeExtensions {
         // @plugin denizen-utilities
         // @description
         // Returns the value of the specified environment attribute for this biome.
+        // Colors are returned as a ColorTag, numbers and booleans as an ElementTag. Other attributes return null.
+        // DenizenM has this tag built in and supports the other attributes too, as a MapTag.
         //
         // See: <@link url https://minecraft.wiki/w/Environment_attribute>
-        //
-        // Example: <player.location.biome.attribute[sky_color]>
+        // @mechanism BiomeTag.attribute
+        // @example
+        // # Use to show the sky color of the biome the player is in.
+        // - narrate <player.location.biome.attribute[sky_color]>
         // -->
         tagProcessor.registerTag(ObjectTag.class, ElementTag.class, "attribute", (attribute, object, input) -> {
             try {
@@ -50,10 +54,12 @@ public class BiomeExtensions {
         // @description
         // Sets one or more environment attributes for this biome.
         // The input must be a MapTag where the keys are the attribute names and the values are the new data.
+        // Only colors, numbers and booleans can be set. DenizenM has this mechanism built in and supports the other attributes too.
         //
         // See: <@link url https://minecraft.wiki/w/Environment_attribute>
-        //
-        // Example:
+        // @tags
+        // <BiomeTag.attribute[<name>]>
+        // @example
         // # Changes the plains biome to have a red sky and green fog.
         // - adjust <biome[plains]> attribute:[sky_color=red;fog_color=<color[green]>]
         // -->

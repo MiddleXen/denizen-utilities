@@ -12,6 +12,7 @@ import com.denizenscript.denizencore.objects.core.ScriptTag;
 import com.denizenscript.denizencore.tags.Attribute;
 import com.denizenscript.denizencore.tags.ObjectTagProcessor;
 import com.denizenscript.denizencore.tags.TagContext;
+import com.destroystokyo.paper.event.player.PlayerConnectionCloseEvent;
 import com.google.common.net.HostAndPort;
 import com.isnsest.denizenutilities.Compatibility;
 import com.isnsest.denizenutilities.extensions.containers.DialogScriptContainer;
@@ -19,13 +20,20 @@ import com.isnsest.denizenutilities.extensions.events.PlayerConnectionConfigureE
 import io.papermc.paper.connection.PlayerCommonConnection;
 import io.papermc.paper.connection.PlayerConfigurationConnection;
 import io.papermc.paper.connection.PlayerGameConnection;
+import io.papermc.paper.event.connection.configuration.PlayerConnectionReconfigureEvent;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.player.PlayerLoginEvent;
+import org.bukkit.plugin.RegisteredListener;
 
+import java.util.Arrays;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Collectors;
 
 // <--[ObjectType]
 // @name ConnectionTag
@@ -36,7 +44,7 @@ import java.util.concurrent.ConcurrentHashMap;
 // @format
 // The identity format for a ConnectionTag is the UUID of the player.
 //
-// @plugin denizen-utilities
+// @plugin denizen-utilities, Paper
 // @description
 // A ConnectionTag represents a player's connection, both during the configuration phase and in game.
 //
@@ -74,12 +82,13 @@ public class ConnectionTag implements FlaggableObject, Adjustable {
 
         try {
             UUID uuid = UUID.fromString(string);
+            Player player = Bukkit.getPlayer(uuid);
+            if (player != null) {
+                return new ConnectionTag(player.getConnection());
+            }
             var conn = activeConnections.get(uuid);
             if (conn != null) {
                 return new ConnectionTag(conn);
-            } else {
-                Player player = Bukkit.getPlayer(uuid);
-                if (player != null) return new ConnectionTag(player.getConnection());
             }
         }
         catch (IllegalArgumentException ignored) {
@@ -184,7 +193,7 @@ public class ConnectionTag implements FlaggableObject, Adjustable {
         // @plugin denizen-utilities
         // @input ElementTag
         // @description
-        // Disconnects the connection with a specified reason. Supports Paper-formatted text (MiniMessage/Legacy).
+        // Disconnects the player and shows them the specified reason. Supports text formatting tags, like in <@link command narrate>.
         // -->
         tagProcessor.registerMechanism("disconnect", false, ElementTag.class, (object, _, input) ->
                 object.connection.disconnect(Compatibility.get().parse(input.toString())));
@@ -195,13 +204,12 @@ public class ConnectionTag implements FlaggableObject, Adjustable {
         // @plugin denizen-utilities
         // @input None
         // @description
-        // Confirms the connection and allows the player to continue the login process.
-        // Use this to finish the configuration stage once your requirements are met.
+        // Lets in a player that is held in the connection phase by 'determine wait:5m' in <@link event player connection configure>.
         // -->
         tagProcessor.registerMechanism("connect", false, (object, _) -> {
-            Map<UUID, CompletableFuture<Boolean>> list = PlayerConnectionConfigureEvent.awaitingResponse;
-            if (list.containsKey(object.uuid)) {
-                list.get(object.uuid).complete(true);
+            CompletableFuture<Boolean> response = PlayerConnectionConfigureEvent.awaitingResponse.get(object.uuid);
+            if (response != null) {
+                response.complete(true);
             }
         });
 
@@ -211,13 +219,20 @@ public class ConnectionTag implements FlaggableObject, Adjustable {
         // @plugin denizen-utilities
         // @input None
         // @description
-        // Completes the configuration for this player, which will cause this player to reenter the game.
-        // Note: this should only be called if you are reconfiguring the player.
+        // If the player is in game, sends them back to the configuration phase.
+        // If they are already there because of this mechanism, completes it and returns them to the game.
+        // Note: Paper refuses to do this while any plugin listens to its legacy PlayerLoginEvent.
         // -->
-        tagProcessor.registerMechanism("reconfigure", false, (object, _) -> {
+        tagProcessor.registerMechanism("reconfigure", false, (object, mechanism) -> {
             if (object.connection instanceof PlayerConfigurationConnection connection) {
                 connection.completeReconfiguration();
             } else if (object.connection instanceof PlayerGameConnection connection) {
+                RegisteredListener[] legacyListeners = PlayerLoginEvent.getHandlerList().getRegisteredListeners();
+                if (legacyListeners.length > 0) {
+                    String plugins = Arrays.stream(legacyListeners).map(listener -> listener.getPlugin().getName()).distinct().collect(Collectors.joining(", "));
+                    mechanism.echoError("Paper does not allow 'reconfigure' while a plugin listens to PlayerLoginEvent. Plugins that do: " + plugins);
+                    return;
+                }
                 connection.reenterConfiguration();
             }
         });
@@ -242,9 +257,10 @@ public class ConnectionTag implements FlaggableObject, Adjustable {
         // @object ConnectionTag
         // @name show_dialog
         // @plugin denizen-utilities
-        // @input ElementTag
+        // @input ScriptTag
         // @description
-        // Shows a specific dialog to the connection using the name of a Dialog script container.
+        // Shows a dialog script to the player, in game or during the connection phase.
+        // See <@link language Dialog Script Containers>.
         // -->
         tagProcessor.registerMechanism("show_dialog", false, ScriptTag.class, (object, mechanism, input) -> {
             if (input.getContainer() instanceof DialogScriptContainer container) {
@@ -261,10 +277,11 @@ public class ConnectionTag implements FlaggableObject, Adjustable {
         // @plugin denizen-utilities
         // @input ElementTag
         // @description
-        // Natively transfers the client to another Minecraft server (host or host:port).
-        // Examples:
-        // - adjust <connection> transfer:play.example.com
-        // - adjust <connection> transfer:play.example.com:25570
+        // Sends the player to another Minecraft server, given as 'host' or 'host:port'. The default port is 25565.
+        // The other server must have 'accepts-transfers' enabled in its server.properties.
+        // @example
+        // # Send the player to another server.
+        // - adjust <player.connection> transfer:play.example.com:25570
         // -->
         tagProcessor.registerMechanism("transfer", false, ElementTag.class, (object, _, input) -> {
             HostAndPort target = HostAndPort
@@ -287,6 +304,22 @@ public class ConnectionTag implements FlaggableObject, Adjustable {
     @Override
     public void adjust(Mechanism mechanism) {
         tagProcessor.processMechanism(this, mechanism);
+    }
+
+    public static class ConnectionEvents implements Listener {
+
+        @EventHandler
+        public void onReconfigure(PlayerConnectionReconfigureEvent event) {
+            UUID uuid = event.getConnection().getProfile().getId();
+            if (uuid != null) {
+                activeConnections.put(uuid, event.getConnection());
+            }
+        }
+
+        @EventHandler
+        public void onConnectionClose(PlayerConnectionCloseEvent event) {
+            activeConnections.computeIfPresent(event.getPlayerUniqueId(), (_, connection) -> connection.isConnected() ? connection : null);
+        }
     }
 
 }

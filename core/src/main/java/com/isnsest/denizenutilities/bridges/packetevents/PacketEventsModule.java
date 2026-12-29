@@ -12,6 +12,7 @@ import com.github.retrooper.packetevents.event.UserDisconnectEvent;
 import com.github.retrooper.packetevents.protocol.packettype.PacketType;
 import com.isnsest.denizenutilities.bridges.BridgeModule;
 import com.isnsest.denizenutilities.extensions.objects.ConnectionTag;
+import com.isnsest.denizenutilities.util.DenizenM;
 import org.jspecify.annotations.NonNull;
 
 public class PacketEventsModule implements BridgeModule {
@@ -61,7 +62,8 @@ public class PacketEventsModule implements BridgeModule {
         //     - narrate "You are using a modern client!"
         // -->
         PlayerTag.tagProcessor.registerTag(ElementTag.class, "version", (attribute, object) ->
-                PacketVersionHelper.format(attribute, PacketVersionHelper.getByUUID(object.getPlayerEntity().getUniqueId())));
+                PacketVersionHelper.format(attribute, PacketVersionHelper.getByUUID(object.getUUID())));
+        DenizenM.markTagsAsyncSafe(PlayerTag.tagProcessor, "player", "version");
 
         // <--[tag]
         // @attribute <ConnectionTag.version>

@@ -12,6 +12,7 @@ import com.denizenscript.denizencore.utilities.CoreUtilities;
 import com.denizenscript.denizencore.utilities.DefinitionProvider;
 import com.denizenscript.denizencore.utilities.debugging.Debug;
 import com.isnsest.denizenutilities.extensions.containers.DialogScriptContainer;
+import com.isnsest.denizenutilities.util.DenizenM;
 
 import java.util.List;
 
@@ -22,6 +23,7 @@ public class ShowDialogCommand extends AbstractCommand {
         setSyntax("showdialog <dialog> def:<ListTag>");
         setRequiredArguments(1, 2);
         autoCompile();
+        DenizenM.markAsyncSafe(this);
     }
 
     // <--[command]
@@ -29,19 +31,25 @@ public class ShowDialogCommand extends AbstractCommand {
     // @Syntax showdialog [<dialog>] (def:<ListTag>)
     // @Required 1
     // @Maximum 2
-    // @Short Opens a custom Paper UI dialog for a player.
-    // @Group UI
+    // @Short Opens a dialog for the linked player.
+    // @Group denizen-utilities
+    // @Plugin denizen-utilities, Paper
     //
     // @Description
-    // This command opens a custom Paper-native dialog window for the player attached to the script queue.
-    // The dialog properties and layout must be defined within a 'dialog' script container.
+    // Opens a dialog script for the linked player. See <@link language Dialog Script Containers>.
+    // The player must be in game. During the connection phase, use <@link mechanism ConnectionTag.show_dialog>.
+    //
+    // Use 'def:' to give a list of values to the dialog. They get the names listed in the 'definitions' key of the dialog script,
+    // or the names 1, 2, and so on if it has none.
+    //
+    // To close the dialog, use <@link mechanism PlayerTag.close_dialog>.
     //
     // @Usage
     // Use to open a simple dialog script with no definitions.
     // - showdialog MySimpleDialog
     //
     // @Usage
-    // Use to pass parameter definitions (like quest IDs or reward amounts) into the dialog.
+    // Use to give a quest ID and a reward to a dialog that has 'definitions: quest_id|reward'.
     // - showdialog QuestConfirmDialog def:quest_01|1000
     // -->
 

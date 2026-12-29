@@ -22,10 +22,10 @@ public class LiteBansUnbansPlayerScriptEvent extends ScriptEvent implements List
     // <context.reason> returns the original ban reason.
     // <context.uuid> returns the UUID of the unbanned player, if applicable.
     // <context.ip> returns the IP address that was affected by the ban, if applicable.
-    // <context.executor> returns the staff PlayerTag who originally issued the ban, if online.
+    // <context.executor> returns the PlayerTag of the staff member who originally issued the ban, if it was a player. They may be offline.
     // <context.executor_uuid> returns the UUID of the staff member who originally issued the ban.
     // <context.executor_name> returns the name of the staff member who originally issued the ban.
-    // <context.removed_by> returns the staff PlayerTag who removed the ban, if online.
+    // <context.removed_by> returns the PlayerTag of the staff member who removed the ban, if it was a player. They may be offline.
     // <context.removed_by_uuid> returns the UUID of the staff member who removed the ban.
     // <context.removed_by_name> returns the name of the staff member who removed the ban.
     // <context.removal_reason> returns the reason the ban was removed.
@@ -42,7 +42,7 @@ public class LiteBansUnbansPlayerScriptEvent extends ScriptEvent implements List
     // <context.is_ipban> returns whether the ban affected an IP address.
     // <context.is_active> returns whether the ban entry is active.
     //
-    // @Player When the unbanned player is online.
+    // @Player When the entry has a player UUID. The player may be offline.
     //
     // @Plugin denizen-utilities, LiteBans
     //

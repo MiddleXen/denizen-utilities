@@ -19,11 +19,13 @@ public class BMPlayerAnimationSignalScriptEvent extends BukkitScriptEvent {
     // @Events
     // bm player animation signal
     //
-    // @Group BetterModel
+    // @Group denizen-utilities
     //
-    // @Switch name:<name> to only process if the signal name matches.
+    // @Plugin denizen-utilities, BetterModel
     //
-    // @Triggers when an animation script emits a personal signal to a player.
+    // @Switch name:<name> to only run the event if the signal name matches the given matcher.
+    //
+    // @Triggers when a BetterModel animation reaches a script with the 'signal:' prefix. Fires separately for every player that sees the model.
     //
     // @Context
     // <context.name> returns the name of the signal.

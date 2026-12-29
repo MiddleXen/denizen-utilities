@@ -3,6 +3,7 @@ package com.isnsest.denizenutilities.bridges.bettermodel.events;
 import com.denizenscript.denizencore.events.ScriptEvent;
 import com.denizenscript.denizencore.objects.ObjectTag;
 import com.denizenscript.denizencore.objects.core.ElementTag;
+import com.isnsest.denizenutilities.util.MainThread;
 import kr.toxicity.model.api.BetterModel;
 import kr.toxicity.model.api.BetterModelPlatform;
 import kr.toxicity.model.api.bukkit.BetterModelBukkit;
@@ -23,7 +24,7 @@ public class BMEndReloadScriptEvent extends ScriptEvent implements Listener {
     // @Plugin denizen-utilities, BetterModel
     //
     // @Context
-    // <context.result> returns a MapTag containing the reload details.
+    // <context.result> returns how the reload went: SUCCESS, FAILURE, or RELOAD if another reload was already running.
     // -->
 
     private ModelEventListener subscription;
@@ -51,8 +52,9 @@ public class BMEndReloadScriptEvent extends ScriptEvent implements Listener {
     public void init() {
         if (subscription == null) {
             subscription = BetterModel.eventBus().subscribe(BetterModelBukkit.platform(), PluginEndReloadEvent.class, event -> {
-                this.event = event;
-                fire();
+                BMEndReloadScriptEvent copy = (BMEndReloadScriptEvent) clone();
+                copy.event = event;
+                MainThread.fire(copy);
             });
         }
     }

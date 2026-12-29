@@ -5,6 +5,7 @@ import com.denizenscript.denizen.tags.BukkitTagContext;
 import com.denizenscript.denizencore.objects.core.ElementTag;
 import com.isnsest.denizenutilities.extensions.containers.DialogScriptContainer;
 import com.isnsest.denizenutilities.extensions.objects.ConnectionTag;
+import com.isnsest.denizenutilities.util.DenizenM;
 
 public class PlayerExtensions {
 
@@ -15,13 +16,14 @@ public class PlayerExtensions {
         // @returns ConnectionTag
         // @plugin denizen-utilities
         // @description
-        // Returns the active ConnectionTag associated with this online player.
+        // Returns the ConnectionTag of this online player.
         // @example
-        // # Natively transfers the player to another server
+        // # Send the player to another server.
         // - adjust <player.connection> transfer:play.example.com:25565
         // -->
         PlayerTag.registerOnlineOnlyTag(ConnectionTag.class, "connection", (_, object) ->
                 new ConnectionTag(object.getPlayerEntity().getConnection()));
+        DenizenM.markTagsAsyncSafe(PlayerTag.tagProcessor, "player", "connection");
 
         // <--[mechanism]
         // @object PlayerTag
@@ -29,10 +31,11 @@ public class PlayerExtensions {
         // @input ElementTag
         // @plugin denizen-utilities, Paper
         // @description
-        // Opens a dialog UI for the player using the specified dialog script.
+        // Opens a dialog script for the player. To give definitions to the dialog, use <@link command showdialog>.
+        // See <@link language Dialog Script Containers>.
         // -->
         PlayerTag.registerOnlineOnlyMechanism("show_dialog", ElementTag.class, (object, mechanism, input) -> {
-            BukkitTagContext context = (BukkitTagContext) mechanism.context;
+            BukkitTagContext context = new BukkitTagContext((BukkitTagContext) mechanism.context);
             context.player = new PlayerTag(object.getPlayerEntity());
             DialogScriptContainer container = DialogScriptContainer.byName(input.asString());
             if (container == null) {
@@ -48,7 +51,7 @@ public class PlayerExtensions {
         // @input None
         // @plugin denizen-utilities, Paper
         // @description
-        // Closes the player's current dialog UI.
+        // Closes the dialog the player has open.
         // -->
         PlayerTag.registerOnlineOnlyMechanism("close_dialog", (object, _) -> {
             object.getPlayerEntity().closeDialog();

@@ -22,7 +22,7 @@ public class LiteBansKicksPlayerScriptEvent extends ScriptEvent implements Liste
     // <context.reason> returns the kick reason.
     // <context.uuid> returns the UUID of the kicked player, if applicable.
     // <context.ip> returns the IP address of the kicked player, if applicable.
-    // <context.executor> returns the staff PlayerTag who issued the kick, if online.
+    // <context.executor> returns the PlayerTag of the staff member who issued the kick, if it was a player. They may be offline.
     // <context.executor_uuid> returns the UUID of the staff member who issued the kick.
     // <context.executor_name> returns the name of the staff member who issued the kick.
     // <context.server_scope> returns the server scope of the kick.
@@ -33,7 +33,7 @@ public class LiteBansKicksPlayerScriptEvent extends ScriptEvent implements Liste
     // <context.is_silent> returns whether the kick was issued silently.
     // <context.is_active> returns whether the kick entry is active.
     //
-    // @Player When the kicked player is online.
+    // @Player When the entry has a player UUID. The player may be offline.
     //
     // @Plugin denizen-utilities, LiteBans
     //

@@ -9,13 +9,15 @@ import com.denizenscript.denizencore.scripts.commands.generator.ArgPrefixed;
 import com.denizenscript.denizencore.utilities.debugging.Debug;
 import com.denizenscript.denizencore.utilities.debugging.StrongWarning;
 import com.denizenscript.denizencore.utilities.debugging.Warning;
+import com.isnsest.denizenutilities.bridges.bettermodel.BoneValues;
 import kr.toxicity.model.api.BetterModel;
+import kr.toxicity.model.api.bone.BoneItemMapper;
 import kr.toxicity.model.api.bone.BoneRenderContext;
 import kr.toxicity.model.api.bone.RenderedBone;
 import kr.toxicity.model.api.bukkit.platform.BukkitAdapter;
 import kr.toxicity.model.api.data.renderer.RenderSource;
 import kr.toxicity.model.api.player.PlayerLimb;
-import kr.toxicity.model.api.tracker.EntityTracker;
+import kr.toxicity.model.api.tracker.Tracker;
 import com.isnsest.denizenutilities.bridges.bettermodel.objects.BMActiveModelTag;
 import org.bukkit.Bukkit;
 import org.bukkit.entity.Player;
@@ -27,7 +29,7 @@ public class BMPartCommand extends AbstractCommand {
 
     // <--[command]
     // @Name bmpart
-    // @Syntax bmpart [model:<BMModelTag>] [bone:<bone>] [part:<limb_name>] [from:<player>]
+    // @Syntax bmpart [model:<BMActiveModelTag>] [bone:<bone>] [part:<limb_name>] [from:<player>]
     // @Required 4
     // @Maximum 4
     // @Short Applies a skin limb from an online player to a specific model bone.
@@ -38,8 +40,8 @@ public class BMPartCommand extends AbstractCommand {
     // DEPRECATED: This command is deprecated. Use <@link mechanism BMBoneTag.skin> or <@link mechanism BMActiveModelTag.skin> instead.
     // Applies a specific limb texture from a player's skin to a bone in your BetterModel.
     // The 'bone' is the destination bone in your model (e.g., head, chest, waist, right_arm).
-    // The 'part' is the source limb taken from the player's skin. You can find the list of valid limb names
-    // by checking the template player models provided in your 'BetterModel/players' folder.
+    // The 'part' is the source limb taken from the player's skin: head, chest, waist, hip, left_arm, left_forearm, right_arm, right_forearm,
+    // left_leg, left_foreleg, right_leg or right_foreleg.
     // The 'from' argument must be an online player who provides the skin source.
     //
     // @Usage
@@ -47,8 +49,8 @@ public class BMPartCommand extends AbstractCommand {
     // - bmpart model:<[my_model]> bone:head part:HEAD from:<player>
     //
     // @Usage
-    // Use to apply a specific online player's torso skin to the model's chest bone.
-    // - bmpart model:<[my_model]> bone:chest part:TORSO from:<player[PlayerName]>
+    // Use to apply a specific online player's chest skin to the model's chest bone.
+    // - bmpart model:<[my_model]> bone:chest part:CHEST from:<player[PlayerName]>
     // -->
 
     public static Warning bmpartDeprecated = new StrongWarning("bmPartCommand",
@@ -77,8 +79,8 @@ public class BMPartCommand extends AbstractCommand {
         Player player = skinSource.getPlayerEntity();
         if (player == null) return;
 
-        EntityTracker tracker = model.getTracker();
-        if (tracker == null) {
+        Tracker tracker = model.getModelTracker();
+        if (tracker.isClosed()) {
             Debug.echoError("Model not found!");
             return;
         }
@@ -106,8 +108,9 @@ public class BMPartCommand extends AbstractCommand {
                 var adaptedSource = api.nms().adapt(BukkitAdapter.adapt(player));
                 BoneRenderContext ctx = new BoneRenderContext(RenderSource.of(adaptedSource), skinData);
 
-                bone.setItemMapper(targetLimb.getItemMapper());
+                bone.setItemMapper((Object) targetLimb instanceof BoneItemMapper mapper ? mapper : targetLimb.getItemMapper());
                 bone.updateItem(ctx);
+                BoneValues.keepHidden(bone);
 
                 tracker.forceUpdate(true);
                 Debug.echoDebug(scriptEntry, "Successfully applied skin!");
